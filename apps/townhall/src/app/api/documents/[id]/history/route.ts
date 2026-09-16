@@ -1,0 +1,13 @@
+export const dynamic = "force-dynamic";
+import { NextResponse } from "next/server";
+import { getBlockchain } from "@/lib/ledger";
+
+export async function GET(req: Request, { params }: { params: { id: string } }) {
+  try {
+    const bc = getBlockchain();
+    const history = bc.getDocumentHistory(params.id);
+    return NextResponse.json({ history, count: history.length });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}

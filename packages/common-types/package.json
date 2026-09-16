@@ -1,0 +1,12 @@
+{
+  "name": "@townhall/types",
+  "version": "0.1.0",
+  "description": "Common TypeScript definitions and interfaces for Townhall Cooperative",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "type": "module",
+  "scripts": {},
+  "keywords": ["types", "townhall", "cooperative", "governance"],
+  "author": "Townhall Team",
+  "license": "MIT"
+}
