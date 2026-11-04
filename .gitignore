@@ -12,3 +12,7 @@ data/legitblock/*.json
 !data/legitblock/.gitkeep
 data/forum/*.json
 !data/forum/.gitkeep
+**/data/test-e2e-*
+apps/townhall/data
+data/**/*.json
+!data/**/.gitkeep
