@@ -1,0 +1,133 @@
+[
+  {
+    "id": "prop-genesis-coop-charter",
+    "type": "INITIAL_DOCUMENT",
+    "title": "Ratification of Web Hosting Cooperative Founding Articles & Bylaws",
+    "description": "Formal establishment and democratic ratification of the cooperative charter, one-member-one-vote governance, and digital bylaws.",
+    "proposer": {
+      "id": "alice",
+      "name": "Alice Walker"
+    },
+    "targetDocumentId": null,
+    "targetDocumentTitle": null,
+    "documentData": {
+      "category": "founding",
+      "notes": "Genesis founding ratification vote by all 5 founding members"
+    },
+    "votingRule": {
+      "type": "SIMPLE_MAJORITY",
+      "name": "Simple Majority (>50%)",
+      "quorumPercentage": 50,
+      "passingThresholdPercentage": 50.01,
+      "description": "Requires more than 50% of cast non-abstaining votes to approve, with at least 50% member quorum."
+    },
+    "votes": {
+      "alice": {
+        "voterId": "alice",
+        "voterName": "Alice Walker",
+        "decision": "APPROVE",
+        "timestamp": "2026-09-10T09:38:19.163Z",
+        "signature": null
+      },
+      "bob": {
+        "voterId": "bob",
+        "voterName": "Bob Chen",
+        "decision": "APPROVE",
+        "timestamp": "2026-09-10T09:38:19.163Z",
+        "signature": null
+      },
+      "carol": {
+        "voterId": "carol",
+        "voterName": "Carol Martinez",
+        "decision": "APPROVE",
+        "timestamp": "2026-09-10T09:38:19.163Z",
+        "signature": null
+      },
+      "david": {
+        "voterId": "david",
+        "voterName": "David Kim",
+        "decision": "APPROVE",
+        "timestamp": "2026-09-10T09:38:19.163Z",
+        "signature": null
+      },
+      "elena": {
+        "voterId": "elena",
+        "voterName": "Elena Rostova",
+        "decision": "APPROVE",
+        "timestamp": "2026-09-10T09:38:19.163Z",
+        "signature": null
+      }
+    },
+    "status": "EXECUTED",
+    "tally": {
+      "totalEligible": 5,
+      "total": 5,
+      "approve": 5,
+      "reject": 0,
+      "abstain": 0,
+      "quorumMet": true,
+      "thresholdMet": true,
+      "passed": true,
+      "reason": "Proposal approved with 100.0% votes and 100.0% quorum"
+    },
+    "createdAt": "2026-09-10T09:38:19.163Z",
+    "expiresAt": "2026-09-17T09:38:19.163Z",
+    "executedBlockIndex": 0
+  },
+  {
+    "id": "prop-coop-amendment-server-standards",
+    "type": "AMENDMENT",
+    "title": "Amendment 1.1: Sustainable Server Procurement & Community Hosting Subsidies",
+    "description": "Proposed modification to the Cooperative Bylaws to mandate that all server hardware additions must utilize energy-efficient nodes and provide a 20% discounted hosting pool for local civic and non-profit projects.",
+    "proposer": {
+      "id": "elena",
+      "name": "Elena Rostova"
+    },
+    "targetDocumentId": "doc-platform-coop-charter",
+    "targetDocumentTitle": "Platform Cooperative Charter & Code of Ethics",
+    "documentData": {
+      "title": "Platform Cooperative Charter & Code of Ethics",
+      "category": "founding",
+      "version": "1.1",
+      "content": "# Platform Cooperative Charter\n\n## Democratic Tech Commons\nAll platform algorithms, commission fee schedules, and data policies are transparently governed on the LegitBlock blockchain.\n\n\n## Article 4: Sustainable Server Procurement & Civic Subsidies\n4.1 All server nodes acquired after ratification must achieve top-tier power usage effectiveness.\n4.2 The cooperative dedicates 20% of compute capacity to discounted civic and educational non-profit web hosting.\n"
+    },
+    "votingRule": {
+      "type": "SIMPLE_MAJORITY",
+      "name": "Simple Majority (>50%)",
+      "quorumPercentage": 50,
+      "passingThresholdPercentage": 50.01,
+      "description": "Requires more than 50% of cast non-abstaining votes to approve, with at least 50% member quorum."
+    },
+    "votes": {
+      "elena": {
+        "voterId": "elena",
+        "voterName": "Elena Rostova",
+        "decision": "APPROVE",
+        "timestamp": "2026-09-10T09:38:19.163Z",
+        "signature": null
+      },
+      "david": {
+        "voterId": "david",
+        "voterName": "David Kim",
+        "decision": "APPROVE",
+        "timestamp": "2026-09-10T09:38:19.163Z",
+        "signature": null
+      }
+    },
+    "status": "ACTIVE",
+    "tally": {
+      "totalEligible": 5,
+      "total": 2,
+      "approve": 2,
+      "reject": 0,
+      "abstain": 0,
+      "quorumMet": false,
+      "thresholdMet": false,
+      "passed": false,
+      "reason": "Quorum not met: 40.0% participated, required 50%"
+    },
+    "createdAt": "2026-09-10T09:38:19.163Z",
+    "expiresAt": "2026-09-17T09:38:19.163Z",
+    "executedBlockIndex": null
+  }
+]

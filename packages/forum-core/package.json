@@ -1,0 +1,14 @@
+{
+  "name": "@townhall/forum-core",
+  "version": "0.1.0",
+  "description": "General forum and proposal incubation library for Townhall Cooperative",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "node test/forum-test.js"
+  },
+  "keywords": ["forum", "community", "governance", "cooperative"],
+  "author": "Townhall Team",
+  "license": "MIT",
+  "dependencies": {}
+}

@@ -1,0 +1,239 @@
+{
+  "organization": {
+    "id": "org-1789033165316",
+    "name": "Web Hosting Cooperative",
+    "type": "Platform / Worker Cooperative",
+    "jurisdiction": "Delaware Cooperative Corporation",
+    "createdAt": "2026-09-10T09:39:25.316Z",
+    "governanceRules": {
+      "votingMethod": "one-member-one-vote",
+      "defaultQuorumPercentage": 60,
+      "defaultPassingThresholdPercentage": 50.01,
+      "officerRoles": [
+        "Open Source Lead",
+        "Worker Delegate",
+        "Community Lead",
+        "Security Steward"
+      ]
+    },
+    "foundingMembers": [
+      {
+        "id": "alice",
+        "name": "Alice Walker",
+        "email": "alice@legitblock.org",
+        "role": "chair",
+        "votingWeight": 1,
+        "addedAt": "2026-09-10T09:39:25.316Z"
+      },
+      {
+        "id": "bob",
+        "name": "Bob Chen",
+        "email": "bob@legitblock.org",
+        "role": "officer",
+        "votingWeight": 1,
+        "addedAt": "2026-09-10T09:39:25.316Z"
+      },
+      {
+        "id": "carol",
+        "name": "Carol Martinez",
+        "email": "carol@legitblock.org",
+        "role": "officer",
+        "votingWeight": 1,
+        "addedAt": "2026-09-10T09:39:25.316Z"
+      },
+      {
+        "id": "david",
+        "name": "David Kim",
+        "email": "david@legitblock.org",
+        "role": "member",
+        "votingWeight": 1,
+        "addedAt": "2026-09-10T09:39:25.316Z"
+      },
+      {
+        "id": "elena",
+        "name": "Elena Rostova",
+        "email": "elena@legitblock.org",
+        "role": "member",
+        "votingWeight": 1,
+        "addedAt": "2026-09-10T09:39:25.316Z"
+      }
+    ]
+  },
+  "difficulty": 1,
+  "chain": [
+    {
+      "index": 0,
+      "timestamp": "2026-09-10T09:39:25.316Z",
+      "previousHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "type": "GENESIS",
+      "data": {
+        "message": "LegitBlock Genesis: Web Hosting Cooperative (Platform / Worker Cooperative)",
+        "organization": {
+          "id": "org-1789033165316",
+          "name": "Web Hosting Cooperative",
+          "type": "Platform / Worker Cooperative",
+          "jurisdiction": "Delaware Cooperative Corporation",
+          "createdAt": "2026-09-10T09:39:25.316Z",
+          "governanceRules": {
+            "votingMethod": "one-member-one-vote",
+            "defaultQuorumPercentage": 60,
+            "defaultPassingThresholdPercentage": 50.01,
+            "officerRoles": [
+              "Open Source Lead",
+              "Worker Delegate",
+              "Community Lead",
+              "Security Steward"
+            ]
+          },
+          "foundingMembers": [
+            {
+              "id": "alice",
+              "name": "Alice Walker",
+              "email": "alice@legitblock.org",
+              "role": "chair",
+              "votingWeight": 1,
+              "addedAt": "2026-09-10T09:39:25.316Z"
+            },
+            {
+              "id": "bob",
+              "name": "Bob Chen",
+              "email": "bob@legitblock.org",
+              "role": "officer",
+              "votingWeight": 1,
+              "addedAt": "2026-09-10T09:39:25.316Z"
+            },
+            {
+              "id": "carol",
+              "name": "Carol Martinez",
+              "email": "carol@legitblock.org",
+              "role": "officer",
+              "votingWeight": 1,
+              "addedAt": "2026-09-10T09:39:25.316Z"
+            },
+            {
+              "id": "david",
+              "name": "David Kim",
+              "email": "david@legitblock.org",
+              "role": "member",
+              "votingWeight": 1,
+              "addedAt": "2026-09-10T09:39:25.316Z"
+            },
+            {
+              "id": "elena",
+              "name": "Elena Rostova",
+              "email": "elena@legitblock.org",
+              "role": "member",
+              "votingWeight": 1,
+              "addedAt": "2026-09-10T09:39:25.316Z"
+            }
+          ]
+        },
+        "foundingMembers": [
+          {
+            "id": "alice",
+            "name": "Alice Walker",
+            "email": "alice@legitblock.org",
+            "role": "chair",
+            "votingWeight": 1,
+            "addedAt": "2026-09-10T09:39:25.316Z"
+          },
+          {
+            "id": "bob",
+            "name": "Bob Chen",
+            "email": "bob@legitblock.org",
+            "role": "officer",
+            "votingWeight": 1,
+            "addedAt": "2026-09-10T09:39:25.316Z"
+          },
+          {
+            "id": "carol",
+            "name": "Carol Martinez",
+            "email": "carol@legitblock.org",
+            "role": "officer",
+            "votingWeight": 1,
+            "addedAt": "2026-09-10T09:39:25.316Z"
+          },
+          {
+            "id": "david",
+            "name": "David Kim",
+            "email": "david@legitblock.org",
+            "role": "member",
+            "votingWeight": 1,
+            "addedAt": "2026-09-10T09:39:25.316Z"
+          },
+          {
+            "id": "elena",
+            "name": "Elena Rostova",
+            "email": "elena@legitblock.org",
+            "role": "member",
+            "votingWeight": 1,
+            "addedAt": "2026-09-10T09:39:25.316Z"
+          }
+        ],
+        "initialDocumentsSummary": [
+          {
+            "id": "doc-platform-coop-charter",
+            "title": "Platform Cooperative Charter & Code of Ethics",
+            "category": "founding",
+            "version": "1.0",
+            "hash": "c2fd2836e549944b9f5beb830e8b1ddec91bcb499e0e34f4eb4c8451e5e92ddd"
+          },
+          {
+            "id": "doc-platform-coop-data-governance",
+            "title": "Decentralized Data Privacy & Algorithmic Ethics Policy",
+            "category": "operational",
+            "version": "1.0",
+            "hash": "4b07045661851cecc21cef85627a24663b0cfe8ae3d1ba4c67c1801432c580a1"
+          }
+        ]
+      },
+      "nonce": 4,
+      "validator": "alice",
+      "hash": "05add0009be5545b085446f310d1c9ae94787a99726eabe2305fc30d0011e14c"
+    },
+    {
+      "index": 1,
+      "timestamp": "2026-09-10T09:39:25.317Z",
+      "previousHash": "05add0009be5545b085446f310d1c9ae94787a99726eabe2305fc30d0011e14c",
+      "type": "DOCUMENT_INSERT",
+      "data": {
+        "action": "INSERT",
+        "proposalId": "genesis-proposal",
+        "documentId": "doc-platform-coop-charter",
+        "title": "Platform Cooperative Charter & Code of Ethics",
+        "category": "founding",
+        "version": "1.0",
+        "content": "# Platform Cooperative Charter\n\n## Democratic Tech Commons\nAll platform algorithms, commission fee schedules, and data policies are transparently governed on the LegitBlock blockchain.\n",
+        "contentHash": "c2fd2836e549944b9f5beb830e8b1ddec91bcb499e0e34f4eb4c8451e5e92ddd",
+        "effectiveDate": "2026-09-10T09:39:25.316Z",
+        "status": "active",
+        "notes": "Initial founding document ratified at genesis"
+      },
+      "nonce": 20,
+      "validator": "alice",
+      "hash": "0b16f8345bc927b200387b8800bbfc3e86e269fd186d3d5303d0fd731d2bfd6f"
+    },
+    {
+      "index": 2,
+      "timestamp": "2026-09-10T09:39:25.317Z",
+      "previousHash": "0b16f8345bc927b200387b8800bbfc3e86e269fd186d3d5303d0fd731d2bfd6f",
+      "type": "DOCUMENT_INSERT",
+      "data": {
+        "action": "INSERT",
+        "proposalId": "genesis-proposal",
+        "documentId": "doc-platform-coop-data-governance",
+        "title": "Decentralized Data Privacy & Algorithmic Ethics Policy",
+        "category": "operational",
+        "version": "1.0",
+        "content": "# Algorithmic Governance Policy\n\n## Member Data Sovereignty\nUser and worker data shall never be monetized without democratic consent recorded through blockchain voting.\n",
+        "contentHash": "4b07045661851cecc21cef85627a24663b0cfe8ae3d1ba4c67c1801432c580a1",
+        "effectiveDate": "2026-09-10T09:39:25.317Z",
+        "status": "active",
+        "notes": "Initial founding document ratified at genesis"
+      },
+      "nonce": 8,
+      "validator": "alice",
+      "hash": "0cbe241eb3867f6e7c68b0bf3ae1a6e265d8bd724a7ce790830203961cf6e4e5"
+    }
+  ]
+}

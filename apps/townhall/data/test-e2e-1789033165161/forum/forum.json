@@ -1,0 +1,243 @@
+[
+  {
+    "id": "thread-1789033165329-e3km4",
+    "title": "Idea: Establish 100% Green Energy Data Center Standard",
+    "content": "Proposal to amend operational policy requiring all coop servers to run on certified wind/solar power.",
+    "category": "proposal_idea",
+    "author": {
+      "id": "elena",
+      "username": "elena",
+      "name": "Elena Rostova",
+      "email": "",
+      "role": "member",
+      "title": "Member"
+    },
+    "tags": [
+      "green-energy",
+      "bylaws"
+    ],
+    "upvotes": [
+      "elena",
+      "alice",
+      "bob"
+    ],
+    "status": "promoted_to_proposal",
+    "linkedProposalId": "prop-1789033165329-b42t1",
+    "createdAt": "2026-09-10T09:39:25.329Z",
+    "updatedAt": "2026-09-10T09:39:25.329Z",
+    "replies": [],
+    "promotedAt": "2026-09-10T09:39:25.329Z",
+    "promotedBy": "Alice Walker"
+  },
+  {
+    "id": "thread-1789033165320-l06s0",
+    "title": "How do I setup automated backups for my coop VM?",
+    "content": "Is BorgBackup or Restic supported natively on our storage pool?",
+    "category": "help",
+    "author": {
+      "id": "david",
+      "username": "david",
+      "name": "David Kim",
+      "email": "",
+      "role": "member",
+      "title": "Member"
+    },
+    "tags": [
+      "backup",
+      "storage",
+      "help"
+    ],
+    "upvotes": [
+      "david"
+    ],
+    "status": "solved",
+    "linkedProposalId": null,
+    "createdAt": "2026-09-10T09:39:25.320Z",
+    "updatedAt": "2026-09-10T09:39:25.329Z",
+    "replies": [
+      {
+        "id": "reply-1789033165320-4bl1w",
+        "author": {
+          "id": "elena",
+          "username": "elena",
+          "name": "Elena Rostova",
+          "email": "",
+          "role": "member",
+          "title": "Member"
+        },
+        "content": "Use our ZFS snapshot tool in Member Services > Backup Automation.",
+        "upvotes": [],
+        "isAcceptedAnswer": true,
+        "createdAt": "2026-09-10T09:39:25.320Z"
+      }
+    ]
+  },
+  {
+    "id": "thread-seed-idea-renewable-energy",
+    "title": "Proposal Idea: 100% Renewable Energy Commitment for Cooperative Data Centers",
+    "content": "Hello fellow coop members! \n\nOur web hosting servers and infrastructure consume significant energy. As a cooperative committed to ICA Principle 7 (*Concern for Community*), I propose that we establish an explicit requirement that 100% of our server rack capacity must run on certified renewable electricity by Q3.\n\nKey thoughts to consider:\n1. We can partner with green colocation providers in our region.\n2. The initial cost premium is estimated at approximately 4.5% of our monthly server hosting budget.\n3. We could offset this by offering an opt-in \"Eco-Tier\" hosting plan to client members.\n\nBefore drafting a formal LegitBlock blockchain amendment to our Operational Policies, let's discuss this here: What do you think about the cost vs. impact? Should this be a binding policy proposal?",
+    "category": "proposal_idea",
+    "author": {
+      "id": "elena",
+      "username": "elena",
+      "name": "Elena Rostova",
+      "email": "elena@legitblock.org",
+      "role": "member",
+      "title": "Worker Member / Operations Lead"
+    },
+    "tags": [
+      "green-energy",
+      "sustainability",
+      "infrastructure",
+      "policy-idea"
+    ],
+    "upvotes": [
+      "elena",
+      "alice",
+      "david",
+      "bob"
+    ],
+    "status": "open",
+    "linkedProposalId": null,
+    "createdAt": "2026-09-07T09:39:25.320Z",
+    "updatedAt": "2026-09-09T09:39:25.320Z",
+    "replies": [
+      {
+        "id": "reply-seed-101",
+        "author": {
+          "id": "david",
+          "username": "david",
+          "name": "David Kim",
+          "email": "david@legitblock.org",
+          "role": "member",
+          "title": "Voting Member / Shareholder"
+        },
+        "content": "Strongly support this! As a member who chose our hosting coop specifically for ethical reasons, this aligns perfectly with our cooperative values. A 4.5% premium is very manageable if amortized across active accounts.",
+        "upvotes": [
+          "elena",
+          "alice"
+        ],
+        "isAcceptedAnswer": false,
+        "createdAt": "2026-09-08T09:39:25.320Z"
+      },
+      {
+        "id": "reply-seed-102",
+        "author": {
+          "id": "bob",
+          "username": "bob",
+          "name": "Bob Chen",
+          "email": "bob@legitblock.org",
+          "role": "officer",
+          "title": "Corporate Secretary"
+        },
+        "content": "I ran the numbers with Carol in finance. The operational reserves can absorb the difference without raising baseline membership dues. I suggest we promote this to an official Coop Policy Amendment on LegitBlock so all members can cast their vote!",
+        "upvotes": [
+          "elena",
+          "david",
+          "alice"
+        ],
+        "isAcceptedAnswer": false,
+        "createdAt": "2026-09-09T09:39:25.320Z"
+      }
+    ]
+  },
+  {
+    "id": "thread-seed-help-dns-setup",
+    "title": "Help: How do I configure wildcard DNS & auto-renewing Let's Encrypt SSL on our hosting cluster?",
+    "content": "Hi everyone! I just launched a new sub-service for our community project on the cooperative cluster, but my wildcard subdomain (*.project.coop) isn't resolving certs automatically. \n\nHas anyone configured the CNAME validation with our internal PowerDNS / LDAP credentials? Any advice would be much appreciated!",
+    "category": "help",
+    "author": {
+      "id": "david",
+      "username": "david",
+      "name": "David Kim",
+      "email": "david@legitblock.org",
+      "role": "member",
+      "title": "Voting Member / Shareholder"
+    },
+    "tags": [
+      "dns",
+      "ssl",
+      "help",
+      "hosting",
+      "letsencrypt"
+    ],
+    "upvotes": [
+      "david",
+      "bob"
+    ],
+    "status": "solved",
+    "linkedProposalId": null,
+    "createdAt": "2026-09-08T09:39:25.320Z",
+    "updatedAt": "2026-09-10T06:39:25.320Z",
+    "replies": [
+      {
+        "id": "reply-seed-201",
+        "author": {
+          "id": "bob",
+          "username": "bob",
+          "name": "Bob Chen",
+          "email": "bob@legitblock.org",
+          "role": "officer",
+          "title": "Corporate Secretary"
+        },
+        "content": "You can use the ACME DNS challenge with our cluster hook:\n```bash\n# Authenticate using your LDAP cooperative token\nexport COOP_API_TOKEN=\"your-ldap-jwt-token\"\ncertbot certonly --manual --preferred-challenges dns -d \"*.project.coop\"\n```\nWe also automated this via our internal control panel under \"Coop Member Services > SSL Automation\". Check your dashboard!",
+        "upvotes": [
+          "david",
+          "elena",
+          "alice"
+        ],
+        "isAcceptedAnswer": true,
+        "createdAt": "2026-09-09T09:39:25.320Z"
+      },
+      {
+        "id": "reply-seed-202",
+        "author": {
+          "id": "david",
+          "username": "david",
+          "name": "David Kim",
+          "email": "david@legitblock.org",
+          "role": "member",
+          "title": "Voting Member / Shareholder"
+        },
+        "content": "That worked immediately using the dashboard toggle! Marking this as resolved. Thanks so much Bob!",
+        "upvotes": [
+          "bob"
+        ],
+        "isAcceptedAnswer": false,
+        "createdAt": "2026-09-10T06:39:25.320Z"
+      }
+    ]
+  },
+  {
+    "id": "thread-seed-general-welcome",
+    "title": "Welcome to Townhall: Democratic Web Hosting Cooperative Governance",
+    "content": "Welcome to the Web Hosting Cooperative Townhall!\n\nThis platform brings together two core spaces:\n1. **The Member Forum**: An open community space for users to ask for help, collaborate, troubleshoot hosting tasks, and bounce ideas off each other.\n2. **The LegitBlock Blockchain Ledger**: An immutable, cryptographically verifiable governance system where bylaws, resolutions, and operational policies are formally proposed, voted on, and ratified.\n\n**How does an idea become a policy?**\nAnyone in the cooperative can start a discussion under **Proposal Brainstorming**. Once the idea gains consensus, support, and refinement, click **\"Promote to Formal Proposal\"** to submit it to the LegitBlock voting process!",
+    "category": "general",
+    "author": {
+      "id": "alice",
+      "username": "alice",
+      "name": "Alice Walker",
+      "email": "alice@legitblock.org",
+      "role": "chair",
+      "title": "Board President / Worker-Owner"
+    },
+    "tags": [
+      "welcome",
+      "governance",
+      "cooperative",
+      "faq"
+    ],
+    "upvotes": [
+      "alice",
+      "bob",
+      "carol",
+      "david",
+      "elena"
+    ],
+    "status": "open",
+    "linkedProposalId": null,
+    "createdAt": "2026-09-07T09:39:25.320Z",
+    "updatedAt": "2026-09-07T09:39:25.320Z",
+    "replies": []
+  }
+]
