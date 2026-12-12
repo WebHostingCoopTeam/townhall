@@ -26,28 +26,33 @@ function ForumListContent() {
   const [category, setCategory] = useState(initialCategory);
   const [search, setSearch] = useState("");
   const [selectedTag, setSelectedTag] = useState("");
+  const [submittedSearch, setSubmittedSearch] = useState("");
 
-  const fetchThreads = () => {
-    setLoading(true);
+  useEffect(() => {
+    let cancelled = false;
     const params = new URLSearchParams();
     if (category !== "all") params.set("category", category);
-    if (search) params.set("search", search);
+    if (submittedSearch) params.set("search", submittedSearch);
     if (selectedTag) params.set("tag", selectedTag);
 
     fetch(`/api/forum/threads?${params.toString()}`)
       .then(r => r.json())
-      .then(data => setThreads(data.threads || []))
+      .then(data => {
+        if (!cancelled) setThreads(data.threads || []);
+      })
       .catch(console.error)
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    fetchThreads();
-  }, [category, selectedTag]);
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [category, selectedTag, submittedSearch]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchThreads();
+    setLoading(true);
+    setSubmittedSearch(search);
   };
 
   const categories = [
@@ -90,6 +95,7 @@ function ForumListContent() {
               <button
                 key={c.id}
                 onClick={() => {
+                  setLoading(true);
                   setCategory(c.id);
                   setSelectedTag("");
                 }}
@@ -125,7 +131,7 @@ function ForumListContent() {
           <span className="text-neutral-500">Filtered by tag:</span>
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-medium">
             #{selectedTag}
-            <button onClick={() => setSelectedTag("")} className="hover:text-rose-600 font-bold ml-1">×</button>
+            <button onClick={() => { setLoading(true); setSelectedTag(""); }} className="hover:text-rose-600 font-bold ml-1">×</button>
           </span>
         </div>
       )}
@@ -223,7 +229,7 @@ function ForumListContent() {
                     {t.tags?.map((tg: string) => (
                       <button
                         key={tg}
-                        onClick={() => setSelectedTag(tg)}
+                        onClick={() => { setLoading(true); setSelectedTag(tg); }}
                         className="px-2 py-0.5 rounded-full bg-neutral-100 hover:bg-amber-100 text-neutral-600 hover:text-amber-900 text-[11px] transition"
                       >
                         #{tg}
