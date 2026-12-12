@@ -149,7 +149,7 @@ export default function ForumThreadDetailPage() {
         <p className="text-xs text-neutral-600">This discussion thread does not exist or has been removed.</p>
         <Link
           href="/forum"
-          className="inline-flex items-center gap-1 text-xs font-semibold px-4 py-2 rounded-lg bg-neutral-900 text-white"
+          className="inline-flex items-center gap-1 text-xs font-semibold px-4 py-2 rounded bg-primary-800 hover:bg-primary-700 text-white transition"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Forum
         </Link>
@@ -419,7 +419,7 @@ export default function ForumThreadDetailPage() {
                 value={replyContent}
                 onChange={e => setReplyContent(e.target.value)}
                 placeholder="Share your thoughts, suggestions, or technical guidance..."
-                className="w-full px-3.5 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="w-full px-3.5 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
 
               <div className="flex justify-end">

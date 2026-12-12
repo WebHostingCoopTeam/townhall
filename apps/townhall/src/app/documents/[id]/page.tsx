@@ -42,7 +42,7 @@ export default function DocumentDetailPage() {
         <h2 className="text-lg font-bold text-neutral-800">Document Not Found</h2>
         <Link
           href="/documents"
-          className="inline-flex items-center gap-1 text-xs font-semibold px-4 py-2 rounded-lg bg-neutral-900 text-white"
+          className="inline-flex items-center gap-1 text-xs font-semibold px-4 py-2 rounded bg-primary-800 hover:bg-primary-700 text-white transition"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Documents
         </Link>

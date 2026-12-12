@@ -150,7 +150,7 @@ export default function NewForumThreadPage() {
                 ? "e.g. Help: How do I configure DNS records for my domain?"
                 : "e.g. Cooperative update: Q3 infrastructure roadmap"
             }
-            className="w-full px-3.5 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+            className="w-full px-3.5 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
 
@@ -165,7 +165,7 @@ export default function NewForumThreadPage() {
             value={content}
             onChange={e => setContent(e.target.value)}
             placeholder="Explain the background, proposal motivation, or technical question..."
-            className="w-full px-3.5 py-2.5 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 leading-relaxed"
+            className="w-full px-3.5 py-2.5 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 leading-relaxed"
           />
         </div>
 
@@ -179,7 +179,7 @@ export default function NewForumThreadPage() {
             value={tags}
             onChange={e => setTags(e.target.value)}
             placeholder="e.g. infrastructure, dns, policy-idea, green-energy"
-            className="w-full px-3.5 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+            className="w-full px-3.5 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
 

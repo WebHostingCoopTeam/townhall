@@ -65,7 +65,7 @@ export default function BlockchainExplorerPage() {
         <button
           onClick={handleValidateChain}
           disabled={validating}
-          className="inline-flex items-center gap-2 bg-neutral-900 hover:bg-neutral-800 text-white font-bold px-4 py-2.5 rounded-lg text-xs shadow-sm transition"
+          className="inline-flex items-center gap-2 bg-primary-800 hover:bg-primary-700 text-white font-bold px-4 py-2.5 rounded-lg text-xs shadow-sm transition"
         >
           <ShieldCheck className="w-4 h-4 text-primary-400" />
           <span>{validating ? "Verifying Hashes..." : "Verify Chain Integrity"}</span>

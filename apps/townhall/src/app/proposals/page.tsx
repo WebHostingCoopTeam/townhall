@@ -80,7 +80,7 @@ export default function ProposalsListPage() {
             onClick={() => setFilter(status)}
             className={`px-3 py-1.5 rounded-lg font-semibold transition whitespace-nowrap ${
               filter === status
-                ? "bg-neutral-900 text-white shadow-sm"
+                ? "bg-primary-800 text-white shadow-sm"
                 : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
             }`}
           >

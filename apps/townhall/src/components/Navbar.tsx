@@ -59,7 +59,7 @@ export function Navbar() {
   ];
 
   return (
-    <nav className="bg-gradient-to-r from-primary-800 to-primary-500 text-white shadow-md sticky top-0 z-50">
+    <nav aria-label="Townhall" className="bg-gradient-to-r from-primary-800 to-primary-500 text-white shadow-md sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Brand Logo & Name */}
@@ -88,6 +88,7 @@ export function Navbar() {
                   <Link
                     key={item.name}
                     href={item.href}
+                    aria-current={isActive ? "page" : undefined}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition ${
                       isActive
                         ? "bg-white/15 text-white shadow-sm border border-white/25"
@@ -149,6 +150,7 @@ export function Navbar() {
             <Link
               key={item.name}
               href={item.href}
+              aria-current={isActive ? "page" : undefined}
               className={`flex items-center gap-1 px-2.5 py-1 rounded whitespace-nowrap ${
                 isActive ? "bg-white/15 text-white font-medium" : "text-primary-100"
               }`}

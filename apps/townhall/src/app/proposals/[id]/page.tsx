@@ -117,7 +117,7 @@ export default function ProposalDetailPage() {
         <p className="text-xs text-neutral-600">The requested proposal does not exist on this blockchain ledger.</p>
         <Link
           href="/proposals"
-          className="inline-flex items-center gap-1 text-xs font-semibold px-4 py-2 rounded-lg bg-neutral-900 text-white"
+          className="inline-flex items-center gap-1 text-xs font-semibold px-4 py-2 rounded bg-primary-800 hover:bg-primary-700 text-white transition"
         >
           <ArrowLeft className="w-4 h-4" /> Back to Proposals
         </Link>

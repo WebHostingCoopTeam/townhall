@@ -95,7 +95,7 @@ function ForumListContent() {
                 }}
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-lg font-semibold transition whitespace-nowrap ${
                   isActive
-                    ? "bg-neutral-900 text-white shadow-sm"
+                    ? "bg-primary-800 text-white shadow-sm"
                     : "bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200"
                 }`}
               >
@@ -113,7 +113,7 @@ function ForumListContent() {
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search discussions & tags..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
+            className="w-full pl-9 pr-3 py-1.5 text-xs border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
           />
           <Search className="w-4 h-4 text-neutral-400 absolute left-2.5 top-2" />
         </form>

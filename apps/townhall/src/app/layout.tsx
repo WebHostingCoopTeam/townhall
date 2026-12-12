@@ -25,8 +25,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${raleway.variable} flex flex-col min-h-screen antialiased bg-[#f8f7f4] font-sans text-[#333333]`}>
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-[60] focus:bg-accent-400 focus:text-primary-900 focus:px-4 focus:py-2 focus:font-bold">Skip to content</a>
         <Navbar />
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main id="main-content" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {children}
         </main>
         <footer className="bg-gradient-to-r from-primary-800 to-primary-500 text-primary-100 text-xs py-8 mt-auto">
