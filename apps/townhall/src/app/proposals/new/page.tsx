@@ -96,8 +96,8 @@ function NewProposalForm() {
 
   if (loading) {
     return (
-      <div className="py-24 text-center text-slate-500">
-        <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mb-2"></div>
+      <div className="py-24 text-center text-neutral-500">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mb-2"></div>
         <p className="text-sm">Preparing proposal form and loading cooperative documents...</p>
       </div>
     );
@@ -107,18 +107,18 @@ function NewProposalForm() {
     <div className="max-w-3xl mx-auto space-y-6">
       <Link
         href="/proposals"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-600 hover:text-neutral-900 transition"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Back to Proposals</span>
       </Link>
 
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-          <Vote className="w-6 h-6 text-emerald-600" />
+        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 flex items-center gap-2">
+          <Vote className="w-6 h-6 text-primary-600" />
           <span>Draft Cooperative Proposal</span>
         </h1>
-        <p className="text-xs sm:text-sm text-slate-600">
+        <p className="text-xs sm:text-sm text-neutral-600">
           Submit a formal proposed change to the cooperative bylaws, policies, or operational decisions for member voting.
         </p>
       </div>
@@ -129,7 +129,7 @@ function NewProposalForm() {
           <div>
             <span className="font-bold text-amber-900">Promoting Forum Discussion to Formal Proposal</span>
             <p className="text-amber-800 mt-0.5">
-              This proposal will be automatically linked to forum thread <strong>"{linkedThread.title}"</strong>. Community members will be redirected from the discussion directly to cast their votes here once created!
+              This proposal will be automatically linked to forum thread <strong>&quot;{linkedThread.title}&quot;</strong>. Community members will be redirected from the discussion directly to cast their votes here once created!
             </p>
           </div>
         </div>
@@ -142,10 +142,10 @@ function NewProposalForm() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+      <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-neutral-200 shadow-sm p-6 sm:p-8 space-y-6">
         {/* Proposal Title */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
             Proposal Title *
           </label>
           <input
@@ -154,20 +154,20 @@ function NewProposalForm() {
             value={title}
             onChange={e => setTitle(e.target.value)}
             placeholder="e.g. Amendment 1.2: Green Hosting Server Standards"
-            className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full px-3.5 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
 
         {/* Proposal Type & Voting Rule */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
               Proposal Category
             </label>
             <select
               value={type}
               onChange={e => setType(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+              className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
             >
               <option value="AMENDMENT">Amendment to Existing Bylaws</option>
               <option value="NEW_DOCUMENT">Enact New Policy / Agreement</option>
@@ -177,13 +177,13 @@ function NewProposalForm() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
               Voting Rule
             </label>
             <select
               value={votingRuleType}
               onChange={e => setVotingRuleType(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+              className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
             >
               <option value="SIMPLE_MAJORITY">Simple Majority (&gt; 50% Approve, 50% Quorum)</option>
               <option value="SUPERMAJORITY_TWO_THIRDS">Two-Thirds Supermajority (66.7% Approve, 60% Quorum)</option>
@@ -196,13 +196,13 @@ function NewProposalForm() {
         {/* Target Document (if amendment) */}
         {type === "AMENDMENT" && (
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
               Target Cooperative Document to Amend
             </label>
             <select
               value={targetDocumentId}
               onChange={e => handleDocChange(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+              className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
             >
               {documents.map(d => (
                 <option key={d.id} value={d.id}>
@@ -215,7 +215,7 @@ function NewProposalForm() {
 
         {/* Rationale & Description */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
             Rationale & Discussion Summary
           </label>
           <textarea
@@ -223,30 +223,30 @@ function NewProposalForm() {
             value={description}
             onChange={e => setDescription(e.target.value)}
             placeholder="Explain why this change is necessary and summarize the community debate..."
-            className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full px-3.5 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
 
         {/* Proposed Document Text / Content */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
             Full Proposed Document / Policy Content (Markdown)
           </label>
-          <p className="text-[11px] text-slate-500 mb-1.5">
+          <p className="text-[11px] text-neutral-500 mb-1.5">
             The LegitBlock blockchain diff engine will automatically calculate the exact line-by-line additions and deletions relative to the current version.
           </p>
           <textarea
             rows={10}
             value={proposedContent}
             onChange={e => setProposedContent(e.target.value)}
-            className="w-full font-mono text-xs px-3.5 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-900 text-slate-100"
+            className="w-full font-mono text-xs px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 bg-neutral-900 text-neutral-100"
           />
         </div>
 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold py-3 rounded-lg text-sm transition flex items-center justify-center gap-2 shadow"
+          className="w-full bg-primary-600 hover:bg-primary-500 text-neutral-950 font-bold py-3 rounded-lg text-sm transition flex items-center justify-center gap-2 shadow"
         >
           {submitting ? (
             <span>Publishing Proposal to LegitBlock Ledger...</span>
@@ -264,7 +264,7 @@ function NewProposalForm() {
 
 export default function NewProposalPage() {
   return (
-    <Suspense fallback={<div className="py-24 text-center text-slate-500">Loading proposal form...</div>}>
+    <Suspense fallback={<div className="py-24 text-center text-neutral-500">Loading proposal form...</div>}>
       <NewProposalForm />
     </Suspense>
   );

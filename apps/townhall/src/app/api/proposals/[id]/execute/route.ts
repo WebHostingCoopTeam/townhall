@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getVotingEngine, getBlockchain, saveAll, getUserFromRequest } from "@/lib/ledger";
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   try {
     const user = getUserFromRequest(req);
     const validator = user ? user.username : "system-validator";
@@ -9,7 +10,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const bc = getBlockchain();
     const engine = getVotingEngine();
 
-    const result = engine.executeProposal(params.id, bc, validator);
+    const result = engine.executeProposal(id, bc, validator);
     saveAll();
 
     return NextResponse.json({

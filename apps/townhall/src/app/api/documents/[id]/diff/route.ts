@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { getBlockchain } from "@/lib/ledger";
 import { getDiffLines, computeUnifiedDiff } from "@legitblock/legitblock-utils";
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   try {
     const body = await req.json();
     const { newContent, newTitle } = body;
 
     const bc = getBlockchain();
-    const doc = bc.getAllDocuments().find((d: any) => d.id === params.id);
+    const doc = bc.getAllDocuments().find((d: any) => d.id === id);
     if (!doc) {
       return NextResponse.json({ error: "Document not found" }, { status: 404 });
     }

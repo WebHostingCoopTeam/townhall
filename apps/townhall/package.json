@@ -7,27 +7,32 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
-    "lint": "next lint",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types test/e2e-workflow.test.js"
   },
   "dependencies": {
     "@legitblock/legitblock-utils": "workspace:*",
     "@townhall/forum-core": "workspace:*",
     "@townhall/types": "workspace:*",
+    "@webhostingcoop/whc-theme": "github:WebHostingCoopTeam/whc-theme#301be33a8ae88aa06416f9e42b10828f4d03fbda",
     "clsx": "^2.1.1",
-    "lucide-react": "^0.441.0",
-    "next": "^14.2.15",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "lucide-react": "^0.544.0",
+    "next": "15.5.12",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
     "tailwind-merge": "^2.5.2"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "3.3.3",
+    "@tailwindcss/postcss": "4.1.18",
     "@types/node": "^20.14.10",
-    "@types/react": "^18.3.3",
-    "@types/react-dom": "^18.3.0",
-    "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.47",
-    "tailwindcss": "^3.4.13",
+    "@types/react": "^19.2.13",
+    "@types/react-dom": "^19.2.3",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "15.5.12",
+    "postcss": "^8.5.6",
+    "tailwindcss": "4.1.18",
     "typescript": "^5.5.4"
   }
 }

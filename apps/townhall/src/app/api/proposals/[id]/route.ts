@@ -3,14 +3,15 @@ import { NextResponse } from "next/server";
 import { getVotingEngine, getBlockchain, getForumStore } from "@/lib/ledger";
 import { getDiffLines, computeUnifiedDiff } from "@legitblock/legitblock-utils";
 
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   try {
     const engine = getVotingEngine();
     const bc = getBlockchain();
     const forum = getForumStore();
     const members = bc.getMembers();
 
-    const proposal = engine.getProposal(params.id);
+    const proposal = engine.getProposal(id);
     if (!proposal) {
       return NextResponse.json({ error: "Proposal not found" }, { status: 404 });
     }
