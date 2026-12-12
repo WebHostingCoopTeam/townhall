@@ -226,7 +226,7 @@ export default function DashboardPage() {
                         ) : (
                           <Link
                             href={`/proposals/${p.id}`}
-                            className="inline-flex items-center gap-1 bg-primary-600 hover:bg-primary-500 text-neutral-950 font-bold px-3 py-1.5 rounded-lg text-xs shadow-sm transition"
+                            className="inline-flex items-center gap-1 bg-primary-600 hover:bg-primary-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs shadow-sm transition"
                           >
                             <span>Cast Vote</span>
                             <ArrowRight className="w-3.5 h-3.5" />

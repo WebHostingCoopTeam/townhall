@@ -73,7 +73,7 @@ function ForumListContent() {
 
         <Link
           href="/forum/new"
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-neutral-950 font-bold text-xs sm:text-sm shadow-sm transition"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs sm:text-sm shadow-sm transition"
         >
           <PlusCircle className="w-4 h-4" />
           <span>New Discussion / Suggestion</span>
@@ -146,7 +146,7 @@ function ForumListContent() {
           <div className="pt-2">
             <Link
               href="/forum/new"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 text-neutral-950 font-bold text-xs"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 text-white font-bold text-xs"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Start Discussion</span>

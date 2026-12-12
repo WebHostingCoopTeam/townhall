@@ -1,7 +1,11 @@
 /* whc-theme's Tailwind v4 entry imports tailwindcss + tokens itself;
-   do not also import "tailwindcss" (double preflight/utilities). */
+   do not also import "tailwindcss" (double preflight/utilities).
+   base.css is deliberately not imported: it is the unlayered
+   supplement for non-Tailwind consumers, and its element color
+   rules (a, h1-h6) would override Tailwind's layered utilities —
+   dark-on-dark hero/nav text. components.css (chooser + chrome)
+   already rides in through tailwind-v4.css. */
 @import "@webhostingcoop/whc-theme/tailwind-v4.css";
-@import "@webhostingcoop/whc-theme/base.css";
 
 /* WHC brand: tight 3-4px radii across the app. */
 @theme {

@@ -64,7 +64,7 @@ export default function ProposalsListPage() {
 
           <Link
             href="/proposals/new"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-500 text-neutral-950 font-bold text-xs sm:text-sm shadow-sm transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-500 text-white font-bold text-xs sm:text-sm shadow-sm transition"
           >
             <PlusCircle className="w-4 h-4" />
             <span>Draft New Proposal</span>
@@ -108,7 +108,7 @@ export default function ProposalsListPage() {
           <div className="pt-2">
             <Link
               href="/proposals/new"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 text-neutral-950 font-bold text-xs"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 text-white font-bold text-xs"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Create Proposal</span>
@@ -184,7 +184,7 @@ export default function ProposalsListPage() {
                     ) : isActive ? (
                       <Link
                         href={`/proposals/${p.id}`}
-                        className="inline-flex items-center gap-1 bg-primary-600 hover:bg-primary-500 text-neutral-950 font-bold px-3.5 py-1.5 rounded-lg text-xs shadow-sm transition"
+                        className="inline-flex items-center gap-1 bg-primary-600 hover:bg-primary-500 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs shadow-sm transition"
                       >
                         <span>Cast Vote</span>
                         <ArrowRight className="w-3.5 h-3.5" />

@@ -184,7 +184,7 @@ export default function ForumThreadDetailPage() {
             <div>
               <div className="font-bold text-sm text-accent-300 flex items-center gap-1.5">
                 <span>Promoted to Official LegitBlock Blockchain Proposal!</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary-500 text-neutral-950 font-bold">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary-500 text-white font-bold">
                   {linkedProposal ? linkedProposal.status : "ACTIVE"}
                 </span>
               </div>
@@ -196,7 +196,7 @@ export default function ForumThreadDetailPage() {
 
           <Link
             href={`/proposals/${thread.linkedProposalId}`}
-            className="inline-flex items-center gap-1.5 bg-primary-400 hover:bg-primary-300 text-neutral-950 font-bold px-4 py-2 rounded-lg text-xs transition shadow flex-shrink-0"
+            className="inline-flex items-center gap-1.5 bg-primary-400 hover:bg-primary-300 text-white font-bold px-4 py-2 rounded-lg text-xs transition shadow flex-shrink-0"
           >
             <span>Cast Your Vote on Ledger</span>
             <span>→</span>
@@ -400,7 +400,7 @@ export default function ForumThreadDetailPage() {
               <span>Sign in with your LDAP account to reply and help out members.</span>
               <Link
                 href="/login"
-                className="bg-primary-600 hover:bg-primary-500 text-neutral-950 font-bold px-3 py-1.5 rounded-lg text-xs transition"
+                className="bg-primary-600 hover:bg-primary-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition"
               >
                 LDAP Login
               </Link>
@@ -426,7 +426,7 @@ export default function ForumThreadDetailPage() {
                 <button
                   type="submit"
                   disabled={submittingReply}
-                  className="bg-amber-600 hover:bg-amber-500 text-neutral-950 font-bold px-4 py-2 rounded-lg text-xs transition flex items-center gap-1.5 shadow"
+                  className="bg-amber-600 hover:bg-amber-500 text-white font-bold px-4 py-2 rounded-lg text-xs transition flex items-center gap-1.5 shadow"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{submittingReply ? "Posting Reply..." : "Post Reply"}</span>

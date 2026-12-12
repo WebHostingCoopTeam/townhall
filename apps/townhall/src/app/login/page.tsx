@@ -102,7 +102,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-primary-600 hover:bg-primary-500 text-neutral-950 font-bold py-2.5 rounded-lg text-sm transition flex items-center justify-center gap-2 shadow"
+          className="w-full bg-primary-600 hover:bg-primary-500 text-white font-bold py-2.5 rounded-lg text-sm transition flex items-center justify-center gap-2 shadow"
         >
           {loading ? (
             <span>Authenticating with LDAP...</span>

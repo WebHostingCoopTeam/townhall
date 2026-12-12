@@ -186,7 +186,7 @@ export default function NewForumThreadPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full bg-amber-600 hover:bg-amber-500 text-neutral-950 font-bold py-3 rounded-lg text-sm transition flex items-center justify-center gap-2 shadow"
+          className="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 rounded-lg text-sm transition flex items-center justify-center gap-2 shadow"
         >
           {submitting ? (
             <span>Publishing Discussion...</span>

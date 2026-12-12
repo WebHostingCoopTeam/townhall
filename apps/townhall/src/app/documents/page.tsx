@@ -31,7 +31,7 @@ export default function DocumentsPage() {
 
         <Link
           href="/proposals/new"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-500 text-neutral-950 font-bold text-xs sm:text-sm shadow-sm transition"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-500 text-white font-bold text-xs sm:text-sm shadow-sm transition"
         >
           <PlusCircle className="w-4 h-4" />
           <span>Propose Bylaw Amendment</span>

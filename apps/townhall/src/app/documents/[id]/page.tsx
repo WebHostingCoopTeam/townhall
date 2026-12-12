@@ -78,7 +78,7 @@ export default function DocumentDetailPage() {
 
           <Link
             href={`/proposals/new`}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-500 text-neutral-950 font-bold text-xs shadow transition flex-shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-500 text-white font-bold text-xs shadow transition flex-shrink-0"
           >
             <PlusCircle className="w-4 h-4" />
             <span>Propose Amendment</span>

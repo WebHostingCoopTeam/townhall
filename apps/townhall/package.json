@@ -15,7 +15,7 @@
     "@legitblock/legitblock-utils": "workspace:*",
     "@townhall/forum-core": "workspace:*",
     "@townhall/types": "workspace:*",
-    "@webhostingcoop/whc-theme": "github:WebHostingCoopTeam/whc-theme#301be33a8ae88aa06416f9e42b10828f4d03fbda",
+    "@webhostingcoop/whc-theme": "^0.1.2",
     "clsx": "^2.1.1",
     "lucide-react": "^0.544.0",
     "next": "15.5.12",

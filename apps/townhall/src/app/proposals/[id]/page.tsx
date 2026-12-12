@@ -256,7 +256,7 @@ export default function ProposalDetailPage() {
               <span>Sign in with your LDAP account to participate in this vote.</span>
               <Link
                 href="/login"
-                className="bg-primary-500 hover:bg-primary-400 text-neutral-950 font-bold px-3 py-1 rounded-md transition"
+                className="bg-primary-500 hover:bg-primary-400 text-white font-bold px-3 py-1 rounded-md transition"
               >
                 Sign In
               </Link>
@@ -273,8 +273,8 @@ export default function ProposalDetailPage() {
                 onClick={() => handleVote("APPROVE")}
                 className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition shadow ${
                   userVote?.decision === "APPROVE"
-                    ? "bg-primary-500 text-neutral-950 ring-2 ring-primary-400 ring-offset-2 ring-offset-neutral-900"
-                    : "bg-primary-600 hover:bg-primary-500 text-neutral-950"
+                    ? "bg-primary-500 text-white ring-2 ring-primary-400 ring-offset-2 ring-offset-neutral-900"
+                    : "bg-primary-600 hover:bg-primary-500 text-white"
                 }`}
               >
                 <CheckCircle2 className="w-4 h-4" />

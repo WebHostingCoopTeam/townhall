@@ -121,8 +121,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/common-types
       '@webhostingcoop/whc-theme':
-        specifier: github:WebHostingCoopTeam/whc-theme#301be33a8ae88aa06416f9e42b10828f4d03fbda
-        version: https://codeload.github.com/WebHostingCoopTeam/whc-theme/tar.gz/301be33a8ae88aa06416f9e42b10828f4d03fbda
+        specifier: ^0.1.2
+        version: 0.1.2(react@19.2.4)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -805,10 +805,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@webhostingcoop/whc-theme@https://codeload.github.com/WebHostingCoopTeam/whc-theme/tar.gz/301be33a8ae88aa06416f9e42b10828f4d03fbda':
-    resolution: {gitHosted: true, integrity: sha512-fZsOMWNyBhbpnzVfaAsFbcIXmKYselMJkPXRYGg8H/3Y57C1zGhZRYvCUg+Kxn07HRxkGxIeyyfG1Aj0Ww8Mmg==, tarball: https://codeload.github.com/WebHostingCoopTeam/whc-theme/tar.gz/301be33a8ae88aa06416f9e42b10828f4d03fbda}
-    version: 0.1.0
+  '@webhostingcoop/whc-theme@0.1.2':
+    resolution: {integrity: sha512-sgYy0pqFe6bmWLIFZxxVN4Bqwfs2G33X5Va7eOLmr6QgTHielinbdeUMdQHZ2WOnCbq90gdy8VBxHaXWfZ4jtA==}
     engines: {node: '>=18'}
+    peerDependencies:
+      react: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
@@ -2549,7 +2553,9 @@ snapshots:
   '@unrs/resolver-binding-win32-x64-msvc@1.13.0':
     optional: true
 
-  '@webhostingcoop/whc-theme@https://codeload.github.com/WebHostingCoopTeam/whc-theme/tar.gz/301be33a8ae88aa06416f9e42b10828f4d03fbda': {}
+  '@webhostingcoop/whc-theme@0.1.2(react@19.2.4)':
+    optionalDependencies:
+      react: 19.2.4
 
   acorn-jsx@5.3.2(acorn@8.19.0):
     dependencies:
