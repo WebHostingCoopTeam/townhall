@@ -117,6 +117,7 @@ Configure via environment variables or `.env.local` in `apps/townhall`:
 | `LDAP_BIND_PASSWORD` | Optional admin bind password | *Unset* |
 | `LEGITBLOCK_DATA_DIR` | Directory for blockchain JSON files | `./data/legitblock` |
 | `FORUM_DATA_DIR` | Directory for forum JSON storage | `./data/forum` |
+| `SESSION_SECRET` | JWT session signing secret, >= 32 chars (**required in production**, app fails closed without it) | *Unset (dev-only fallback)* |
 
 ---
 
@@ -131,3 +132,21 @@ Comprehensive documentation guides for cooperative administrators, developers, a
 - [Forum Core Package Guide](file:///home/thoth/townhall/packages/forum-core/README.md): Off-chain discussion store, help Q&A, and proposal incubation bridge.
 - [Townhall Next.js App Guide](file:///home/thoth/townhall/apps/townhall/README.md): App router pages, REST API endpoints, and development guide.
 
+
+---
+
+## ☸️ Kubernetes / Helm
+
+A production Helm chart lives in [`charts/townhall`](charts/townhall/README.md)
+(single replica + PVC: the JSON data stores are not safe for concurrent
+writers). The container image is built from the root `Dockerfile`
+(Next.js standalone) and published to
+`ghcr.io/webhostingcoopteam/townhall` by CI on merge to main.
+
+```bash
+kubectl create secret generic townhall-secrets \
+  --from-literal=session-secret="$(openssl rand -hex 32)"
+helm install townhall ./charts/townhall \
+  --set existingSecret=townhall-secrets \
+  --set ldap.url=ldap://ldap.example.org:389
+```

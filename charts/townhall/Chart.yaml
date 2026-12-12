@@ -1,0 +1,12 @@
+apiVersion: v2
+name: townhall
+description: WebHosting.coop Townhall - cooperative governance, LegitBlock ledger and forum
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.25.0-0"
+home: https://github.com/WebHostingCoopTeam/townhall
+sources:
+  - https://github.com/WebHostingCoopTeam/townhall
+maintainers:
+  - name: WebHostingCoopTeam
