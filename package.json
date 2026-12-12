@@ -10,5 +10,5 @@
     "test": "pnpm -r test",
     "lint": "pnpm --filter townhall lint"
   },
-  "packageManager": "pnpm@12.3.4"
+  "packageManager": "pnpm@12.29.0"
 }

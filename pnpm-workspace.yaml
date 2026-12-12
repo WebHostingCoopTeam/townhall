@@ -4,4 +4,12 @@ packages:
 allowBuilds:
   sharp: true
 minimumReleaseAgeExclude:
-  - '@webhostingcoop/whc-theme@0.1.1 || 0.1.2'
+  - '@webhostingcoop/whc-theme@0.1.1 || 0.1.2 || 0.1.4'
+overrides:
+  # next@15.5.29 pins postcss@8.4.31 exactly (vulnerable, patched >=8.5.23)
+  'postcss@8.4.31': '^8.5.23'
+  # sharp <0.35.5 is vulnerable; next allows ^0.35.5, but the old lockfile
+  # resolution (0.34.5) also satisfies next's range and would be kept
+  'sharp@<0.35.5': '^0.35.5'
+  # source-map-js <1.2.2 is vulnerable (transitive via postcss)
+  'source-map-js@<1.2.2': '^1.2.2'
