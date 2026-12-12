@@ -1,6 +1,6 @@
 # Townhall — Next.js Application
 
-The web frontend and API service for the Web Hosting Cooperative, built on Next.js 14, React 18, Tailwind CSS, Lucide icons, and LegitBlock.
+The web frontend and API service for the Web Hosting Cooperative, built on Next.js 15.5, React 19, Tailwind CSS v4, Lucide icons, and LegitBlock.
 
 ---
 
@@ -56,21 +56,30 @@ The web frontend and API service for the Web Hosting Cooperative, built on Next.
 - `GET /api/documents/[id]/history`: Historical revisions across blocks.
 - `POST /api/documents/[id]/diff`: Calculate structured and unified diff against current document.
 - `GET /api/members`: Active membership roster from blockchain and LDAP.
+- `GET /api/health`: Liveness/readiness probe for deployments.
+- `GET /api/templates`: Cooperative/organizational charter templates.
 
 ---
 
 ## Development & Build
 
+Run from the repository root (pnpm workspace; Node.js >= 22,
+pnpm 12.29.0 via Corepack — see the root README):
+
 ```bash
 # Start Next.js development server
-pnpm dev
+pnpm --filter townhall dev
 
 # Build for production
-pnpm build
+pnpm --filter townhall build
 
 # Start production server
-pnpm start
+pnpm --filter townhall start
+
+# Lint / typecheck
+pnpm --filter townhall lint
+pnpm --filter townhall typecheck
 
 # Run end-to-end integration test
-pnpm test
+pnpm --filter townhall test
 ```
