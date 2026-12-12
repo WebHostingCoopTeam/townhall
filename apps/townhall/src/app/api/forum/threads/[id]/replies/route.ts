@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getForumStore, getUserFromRequest, saveAll } from "@/lib/ledger";
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   try {
     const user = getUserFromRequest(req);
     const body = await req.json();
@@ -31,7 +32,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
     const forum = getForumStore();
     const reply = forum.addReply({
-      threadId: params.id,
+      threadId: id,
       author,
       content
     });

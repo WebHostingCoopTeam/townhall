@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getVotingEngine, getBlockchain, saveAll, getUserFromRequest } from "@/lib/ledger";
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   try {
     const user = getUserFromRequest(req);
     const body = await req.json();
@@ -19,7 +20,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const engine = getVotingEngine();
 
     const proposal = engine.castVote({
-      proposalId: params.id,
+      proposalId: id,
       voterId: voterIdentifier,
       voterName: voterDisplayName,
       decision,

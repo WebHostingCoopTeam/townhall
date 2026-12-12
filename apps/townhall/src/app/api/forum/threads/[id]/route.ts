@@ -2,10 +2,11 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { getForumStore, getVotingEngine, getUserFromRequest, saveAll } from "@/lib/ledger";
 
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   try {
     const forum = getForumStore();
-    const thread = forum.getThreadById(params.id);
+    const thread = forum.getThreadById(id);
 
     if (!thread) {
       return NextResponse.json({ error: "Thread not found" }, { status: 404 });
@@ -27,7 +28,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   }
 }
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   try {
     const user = getUserFromRequest(req);
     const body = await req.json();
@@ -39,7 +41,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       if (!username) {
         return NextResponse.json({ error: "Authentication required to accept answer" }, { status: 401 });
       }
-      const updated = forum.markAcceptedReply(params.id, replyId, username);
+      const updated = forum.markAcceptedReply(id, replyId, username);
       saveAll();
       return NextResponse.json({ success: true, thread: updated });
     }

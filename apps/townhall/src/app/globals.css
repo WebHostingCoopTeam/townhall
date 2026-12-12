@@ -1,14 +1,30 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* whc-theme's Tailwind v4 entry imports tailwindcss + tokens itself;
+   do not also import "tailwindcss" (double preflight/utilities).
+   base.css is deliberately not imported: it is the unlayered
+   supplement for non-Tailwind consumers, and its element color
+   rules (a, h1-h6) would override Tailwind's layered utilities —
+   dark-on-dark hero/nav text. components.css (chooser + chrome)
+   already rides in through tailwind-v4.css. */
+@import "@webhostingcoop/whc-theme/tailwind-v4.css";
 
-:root {
-  --foreground-rgb: 15, 23, 42;
-  --background-rgb: 248, 250, 252;
+/* WHC brand: tight 3-4px radii across the app. */
+@theme {
+  --radius-xs: 3px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+  --radius-4xl: 4px;
 }
 
-body {
-  color: rgb(var(--foreground-rgb));
-  background-color: rgb(var(--background-rgb));
-  min-height: 100vh;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

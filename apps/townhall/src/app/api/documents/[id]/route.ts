@@ -2,10 +2,11 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { getBlockchain } from "@/lib/ledger";
 
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   try {
     const bc = getBlockchain();
-    const doc = bc.getAllDocuments().find((d: any) => d.id === params.id);
+    const doc = bc.getAllDocuments().find((d: any) => d.id === id);
     if (!doc) {
       return NextResponse.json({ error: "Document not found" }, { status: 404 });
     }

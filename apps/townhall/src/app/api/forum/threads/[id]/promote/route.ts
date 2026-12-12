@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getForumStore, getVotingEngine, getUserFromRequest, saveAll } from "@/lib/ledger";
 import { ProposalType, DefaultVotingRules, VotingRuleType } from "@legitblock/legitblock-utils";
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   try {
     const user = getUserFromRequest(req);
     const body = await req.json().catch(() => ({}));
@@ -16,7 +17,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     } = body;
 
     const forum = getForumStore();
-    const thread = forum.getThreadById(params.id);
+    const thread = forum.getThreadById(id);
     if (!thread) {
       return NextResponse.json({ error: "Thread not found" }, { status: 404 });
     }
