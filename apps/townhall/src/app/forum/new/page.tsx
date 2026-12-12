@@ -79,13 +79,14 @@ export default function NewForumThreadPage() {
       <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-neutral-200 shadow-sm p-6 sm:p-8 space-y-6">
         {/* Category Selector */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-2">
+          <span id="forum-category-label" className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-2">
             Select Category
-          </label>
+          </span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <button
               type="button"
               onClick={() => setCategory("proposal_idea")}
+              aria-pressed={category === "proposal_idea"}
               className={`p-3.5 rounded-xl border text-left transition flex flex-col justify-between space-y-2 ${
                 category === "proposal_idea"
                   ? "border-amber-500 bg-amber-50/50 ring-1 ring-amber-500"
@@ -102,6 +103,7 @@ export default function NewForumThreadPage() {
             <button
               type="button"
               onClick={() => setCategory("help")}
+              aria-pressed={category === "help"}
               className={`p-3.5 rounded-xl border text-left transition flex flex-col justify-between space-y-2 ${
                 category === "help"
                   ? "border-primary-500 bg-primary-50/50 ring-1 ring-primary-500"
@@ -118,6 +120,7 @@ export default function NewForumThreadPage() {
             <button
               type="button"
               onClick={() => setCategory("general")}
+              aria-pressed={category === "general"}
               className={`p-3.5 rounded-xl border text-left transition flex flex-col justify-between space-y-2 ${
                 category === "general"
                   ? "border-purple-500 bg-purple-50/50 ring-1 ring-purple-500"
@@ -135,10 +138,10 @@ export default function NewForumThreadPage() {
 
         {/* Title */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
+          <label htmlFor="forum-field-2" className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
             Topic Title *
           </label>
-          <input
+          <input id="forum-field-2"
             type="text"
             required
             value={title}
@@ -156,10 +159,10 @@ export default function NewForumThreadPage() {
 
         {/* Content */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
+          <label htmlFor="forum-field-3" className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
             Discussion Content *
           </label>
-          <textarea
+          <textarea id="forum-field-3"
             rows={7}
             required
             value={content}
@@ -171,10 +174,10 @@ export default function NewForumThreadPage() {
 
         {/* Tags */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
+          <label htmlFor="forum-field-4" className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
             Tags (comma separated)
           </label>
-          <input
+          <input id="forum-field-4"
             type="text"
             value={tags}
             onChange={e => setTags(e.target.value)}

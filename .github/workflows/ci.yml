@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter townhall lint
+      - run: pnpm --filter townhall typecheck
+      - run: pnpm -r test
+      - run: pnpm build
+        env:
+          # Build-time only; runtime deployments must set their own.
+          JWT_SECRET: ci-build-only-secret-not-used-at-runtime-0123456789

@@ -1,7 +1,39 @@
 import fs from "node:fs";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { ForumCategory, ThreadStatus } from "./types.js";
 import { getDefaultSeedThreads } from "./seed.js";
+
+const MAX_TITLE = 200;
+const MAX_CONTENT = 50000;
+const MAX_TAGS = 10;
+const MAX_TAG = 40;
+
+function cleanString(v, max) {
+  return typeof v === "string" ? v.trim().slice(0, max) : "";
+}
+
+function atomicWriteFileSync(filepath, contents) {
+  const dir = path.dirname(filepath);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmp = path.join(dir, "." + path.basename(filepath) + ".tmp-" + process.pid + "-" + randomUUID());
+  try {
+    fs.writeFileSync(tmp, contents, { encoding: "utf8", mode: 0o600 });
+    const fd = fs.openSync(tmp, "r");
+    try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+    fs.renameSync(tmp, filepath);
+  } catch (err) {
+    try { fs.unlinkSync(tmp); } catch { /* already gone */ }
+    throw err;
+  }
+}
+
+function fileSignature(filepath) {
+  try {
+    const stat = fs.statSync(filepath);
+    return stat.mtimeMs + ":" + stat.size + ":" + stat.ino;
+  } catch { return null; }
+}
 
 export class ForumStore {
   /**
@@ -10,7 +42,7 @@ export class ForumStore {
   constructor(dataDir = "./data/forum") {
     this.dataDir = path.resolve(dataDir);
     this.forumFile = path.join(this.dataDir, "forum.json");
-    this.lastMtime = 0;
+    this.lastSig = null;
     this.threads = [];
     this.ensureDir();
     this.load();
@@ -25,14 +57,20 @@ export class ForumStore {
   load() {
     if (fs.existsSync(this.forumFile)) {
       try {
-        const stat = fs.statSync(this.forumFile);
-        this.lastMtime = stat.mtimeMs;
         const raw = fs.readFileSync(this.forumFile, "utf8");
         const parsed = JSON.parse(raw);
-        this.threads = Array.isArray(parsed) ? parsed : [];
+        if (!Array.isArray(parsed)) throw new Error("forum file must contain an array");
+        this.threads = parsed;
+        this.lastSig = fileSignature(this.forumFile);
         return;
       } catch (err) {
-        console.error("Failed to load forum data, will seed defaults:", err);
+        // Fail closed with the corrupt file preserved for recovery,
+        // instead of reseeding and overwriting every thread.
+        const quarantined = this.forumFile + ".corrupt-" +
+          new Date().toISOString().replace(/[:.]/g, "-");
+        fs.renameSync(this.forumFile, quarantined);
+        throw new Error("Forum file is corrupt and was quarantined to " +
+          quarantined + " for manual recovery: " + err.message);
       }
     }
     // Seed default threads
@@ -41,20 +79,16 @@ export class ForumStore {
   }
 
   syncIfModified() {
-    if (fs.existsSync(this.forumFile)) {
-      const stat = fs.statSync(this.forumFile);
-      if (stat.mtimeMs > this.lastMtime) {
-        this.load();
-      }
+    const sig = fileSignature(this.forumFile);
+    if (sig && sig !== this.lastSig) {
+      this.load();
     }
   }
 
   save() {
     this.ensureDir();
-    fs.writeFileSync(this.forumFile, JSON.stringify(this.threads, null, 2), "utf8");
-    if (fs.existsSync(this.forumFile)) {
-      this.lastMtime = fs.statSync(this.forumFile).mtimeMs;
-    }
+    atomicWriteFileSync(this.forumFile, JSON.stringify(this.threads, null, 2));
+    this.lastSig = fileSignature(this.forumFile);
   }
 
   /**
@@ -79,9 +113,9 @@ export class ForumStore {
     if (search) {
       const q = search.toLowerCase();
       result = result.filter(t =>
-        t.title.toLowerCase().includes(q) ||
-        t.content.toLowerCase().includes(q) ||
-        (Array.isArray(t.tags) && t.tags.some(tg => tg.toLowerCase().includes(q)))
+        String(t.title || "").toLowerCase().includes(q) ||
+        String(t.content || "").toLowerCase().includes(q) ||
+        (Array.isArray(t.tags) && t.tags.some(tg => String(tg).toLowerCase().includes(q)))
       );
     }
 
@@ -109,26 +143,28 @@ export class ForumStore {
     tags = [],
     linkedProposalId = null
   }) {
-    if (!title || !title.trim()) {
+    if (!title || typeof title !== "string" || !title.trim()) {
       throw new Error("Thread title is required");
     }
-    if (!content || !content.trim()) {
+    if (title.length > MAX_TITLE) throw new Error("Thread title is too long");
+    if (!content || typeof content !== "string" || !content.trim()) {
       throw new Error("Thread content is required");
     }
+    if (content.length > MAX_CONTENT) throw new Error("Thread content is too long");
     if (!author || !author.username) {
       throw new Error("Thread author is required");
     }
 
     this.syncIfModified();
 
-    const id = "thread-" + Date.now() + "-" + Math.random().toString(36).substring(2, 7);
+    const id = "thread-" + randomUUID();
     const now = new Date().toISOString();
 
-    const formattedTags = Array.isArray(tags)
-      ? tags.map(t => String(t).trim().toLowerCase()).filter(Boolean)
-      : typeof tags === "string"
-      ? tags.split(",").map(t => t.trim().toLowerCase()).filter(Boolean)
-      : [];
+    const rawTags = Array.isArray(tags) ? tags
+      : typeof tags === "string" ? tags.split(",") : [];
+    const formattedTags = [...new Set(
+      rawTags.map(t => String(t).trim().toLowerCase().slice(0, MAX_TAG)).filter(Boolean)
+    )].slice(0, MAX_TAGS);
 
     const newThread = {
       id,
@@ -136,12 +172,12 @@ export class ForumStore {
       content: content.trim(),
       category: Object.values(ForumCategory).includes(category) ? category : ForumCategory.GENERAL,
       author: {
-        id: author.id || author.username,
-        username: author.username,
-        name: author.name || author.username,
-        email: author.email || "",
-        role: author.role || "member",
-        title: author.title || "Member"
+        id: cleanString(author.id, 128) || author.username,
+        username: cleanString(author.username, 128),
+        name: cleanString(author.name, 128) || author.username,
+        email: cleanString(author.email, 256),
+        role: ["admin", "chair", "officer", "member"].includes(author.role) ? author.role : "member",
+        title: cleanString(author.title, 128) || "Member"
       },
       tags: formattedTags,
       upvotes: [author.username], // Author automatically upvotes their own creation
@@ -181,9 +217,10 @@ export class ForumStore {
    * Add a reply to a thread
    */
   addReply({ threadId, author, content }) {
-    if (!content || !content.trim()) {
+    if (!content || typeof content !== "string" || !content.trim()) {
       throw new Error("Reply content is required");
     }
+    if (content.length > MAX_CONTENT) throw new Error("Reply content is too long");
     if (!author || !author.username) {
       throw new Error("Reply author is required");
     }
@@ -191,21 +228,24 @@ export class ForumStore {
     this.syncIfModified();
     const thread = this.threads.find(t => t.id === threadId);
     if (!thread) throw new Error("Thread not found: " + threadId);
+    if (thread.status === ThreadStatus.CLOSED) {
+      throw new Error("Thread is closed");
+    }
 
     if (!Array.isArray(thread.replies)) thread.replies = [];
 
-    const replyId = "reply-" + Date.now() + "-" + Math.random().toString(36).substring(2, 7);
+    const replyId = "reply-" + randomUUID();
     const now = new Date().toISOString();
 
     const newReply = {
       id: replyId,
       author: {
-        id: author.id || author.username,
-        username: author.username,
-        name: author.name || author.username,
-        email: author.email || "",
-        role: author.role || "member",
-        title: author.title || "Member"
+        id: cleanString(author.id, 128) || author.username,
+        username: cleanString(author.username, 128),
+        name: cleanString(author.name, 128) || author.username,
+        email: cleanString(author.email, 256),
+        role: ["admin", "chair", "officer", "member"].includes(author.role) ? author.role : "member",
+        title: cleanString(author.title, 128) || "Member"
       },
       content: content.trim(),
       upvotes: [],
@@ -244,17 +284,21 @@ export class ForumStore {
   /**
    * Mark a reply as the accepted answer for help threads
    */
-  markAcceptedReply(threadId, replyId, requestingUsername) {
+  markAcceptedReply(threadId, replyId, requestingUsername, requestingRole = "member") {
     this.syncIfModified();
     const thread = this.threads.find(t => t.id === threadId);
     if (!thread) throw new Error("Thread not found");
 
-    // Only thread author or admin can accept answer
-    if (thread.author.username !== requestingUsername) {
+    // Only thread author or admin/chair can accept answer
+    if (thread.author.username !== requestingUsername &&
+        !["admin", "chair"].includes(requestingRole)) {
       throw new Error("Only the thread author can mark an answer as accepted");
     }
 
     if (!Array.isArray(thread.replies)) thread.replies = [];
+    if (!thread.replies.some(r => r.id === replyId)) {
+      throw new Error("Reply not found: " + replyId);
+    }
     for (const r of thread.replies) {
       r.isAcceptedAnswer = (r.id === replyId);
     }
@@ -272,6 +316,9 @@ export class ForumStore {
     this.syncIfModified();
     const thread = this.threads.find(t => t.id === threadId);
     if (!thread) throw new Error("Thread not found: " + threadId);
+    if (thread.linkedProposalId) {
+      throw new Error("Thread already promoted to proposal: " + thread.linkedProposalId);
+    }
 
     thread.status = ThreadStatus.PROMOTED_TO_PROPOSAL;
     thread.linkedProposalId = proposalId;

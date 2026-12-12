@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -33,7 +33,7 @@ export default function ForumThreadDetailPage() {
   const [submittingReply, setSubmittingReply] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
-  const fetchThread = () => {
+  const fetchThread = useCallback(() => {
     Promise.all([
       fetch(`/api/forum/threads/${id}`).then(r => r.json()),
       fetch("/api/auth/me").then(r => r.json()).catch(() => ({ authenticated: false, user: null }))
@@ -47,11 +47,11 @@ export default function ForumThreadDetailPage() {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchThread();
-  }, [id]);
+  }, [fetchThread]);
 
   const handleThreadUpvote = async () => {
     try {
@@ -283,6 +283,8 @@ export default function ForumThreadDetailPage() {
         <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-neutral-100">
           <button
             onClick={handleThreadUpvote}
+            aria-pressed={Boolean(hasUpvotedThread)}
+            aria-label="Upvote thread"
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition border ${
               hasUpvotedThread
                 ? "bg-amber-50 text-amber-900 border-amber-300 shadow-sm"
@@ -373,6 +375,8 @@ export default function ForumThreadDetailPage() {
                   <div className="pt-2 border-t border-neutral-100 flex items-center justify-between">
                     <button
                       onClick={() => handleReplyUpvote(reply.id)}
+                      aria-pressed={Boolean(hasUpvotedReply)}
+                      aria-label="Upvote reply"
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium transition ${
                         hasUpvotedReply
                           ? "text-amber-700 bg-amber-50"

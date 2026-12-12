@@ -4,7 +4,7 @@
   "description": "LegitBlock a blockchain for maintaining your organization",
   "main": "index.js",
   "scripts": {
-    "test": "node test/test-all.js && node test/test-all-workflows.js",
+    "test": "node test/test-all.js && node test/test-all-workflows.js && node test/test-security.js",
     "test:workflows": "node test/test-all-workflows.js"
   },
   "keywords": [],

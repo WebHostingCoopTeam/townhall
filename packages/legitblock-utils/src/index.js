@@ -37,7 +37,7 @@ export {
 } from "./templates/index.js";
 
 // Authentication & LDAP
-export { LDAPAuthProvider, signUserToken, verifyUserToken, MOCK_LDAP_USERS } from "./auth/ldap.js";
+export { LDAPAuthProvider, signUserToken, verifyUserToken, MOCK_LDAP_USERS, escapeLdapFilterValue, roleFromGroups } from "./auth/ldap.js";
 
 // Storage
 export { LegitBlockStore } from "./storage/store.js";

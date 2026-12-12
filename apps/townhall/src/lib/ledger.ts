@@ -56,15 +56,23 @@ export function saveAll() {
   f.save();
 }
 
+export function mockLdapEnabled(): boolean {
+  // The embedded directory has publicly known passwords (including an
+  // admin account). It is on by default only outside production; in
+  // production it requires an explicit ALLOW_MOCK_LDAP=true opt-in.
+  if (process.env.ALLOW_MOCK_LDAP === "true") return true;
+  if (process.env.ALLOW_MOCK_LDAP === "false") return false;
+  return !process.env.LDAP_URL && process.env.NODE_ENV !== "production";
+}
+
 export function getAuthProvider(): LDAPAuthProvider {
   if (!authProviderInstance) {
-    // If LDAP_URL is set in environment, use real LDAP, otherwise fallback to embedded directory
     authProviderInstance = new LDAPAuthProvider({
       url: process.env.LDAP_URL,
       baseDN: process.env.LDAP_BASE_DN || "dc=townhall,dc=coop",
       bindDN: process.env.LDAP_BIND_DN,
       bindPassword: process.env.LDAP_BIND_PASSWORD,
-      useMock: !process.env.LDAP_URL
+      useMock: mockLdapEnabled()
     });
   }
   return authProviderInstance;
@@ -90,11 +98,172 @@ export function getUserFromRequest(req: Request) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Authorization / request helpers shared by API routes
+// ---------------------------------------------------------------------------
+
+export type SessionUser = {
+  username: string;
+  name?: string;
+  email?: string;
+  role?: string;
+  title?: string;
+  [key: string]: unknown;
+};
+
+export class HttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** Map domain error messages to HTTP statuses; hide internals on 500. */
+export function errorResponse(err: unknown): { error: string; status: number } {
+  if (err instanceof HttpError) return { error: err.message, status: err.status };
+  const message = err instanceof Error ? err.message : String(err);
+  if (/not found/i.test(message)) return { error: message, status: 404 };
+  if (/already exists|already promoted|already initialized/i.test(message)) {
+    return { error: message, status: 409 };
+  }
+  if (/only the thread author|not an eligible|not authorized|forbidden/i.test(message)) {
+    return { error: message, status: 403 };
+  }
+  if (/required|invalid|too long|must be|expired|closed|cannot|does not meet|unsupported/i.test(message)) {
+    return { error: message, status: 400 };
+  }
+  console.error("Unhandled API error:", err);
+  return { error: "Internal server error", status: 500 };
+}
+
+export function requireUser(req: Request): SessionUser {
+  const user = getUserFromRequest(req) as SessionUser | null;
+  if (!user || !user.username) {
+    throw new HttpError(401, "Authentication required");
+  }
+  return user;
+}
+
+export const OFFICER_ROLES = ["admin", "chair", "officer"];
+
+export function requireRole(user: SessionUser, roles: string[]): void {
+  if (!roles.includes(user.role || "member")) {
+    throw new HttpError(403, "Insufficient role for this action");
+  }
+}
+
+/** Ledger membership roster (genesis + member-update blocks). */
+export function getMemberIds(): Set<string> {
+  return new Set(getBlockchain().getMembers().map((m: any) => m.id));
+}
+
+export function requireMember(user: SessionUser): void {
+  if (!getMemberIds().has(user.username)) {
+    throw new HttpError(403, "Only cooperative members on the ledger roster may do this");
+  }
+}
+
+/**
+ * CSRF defense for cookie-authenticated mutations: when the browser
+ * sends an Origin (or Referer), it must match the Host. Bearer-token
+ * requests are not ambient credentials and are exempt. SameSite=Lax
+ * on the session cookie is the first layer; this is the second.
+ */
+export function assertSameOrigin(req: Request): void {
+  if (req.headers.get("authorization")) return;
+  const origin = req.headers.get("origin") || req.headers.get("referer");
+  if (!origin) return;
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    throw new HttpError(403, "Cross-origin request rejected");
+  }
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  if (host && originHost !== host) {
+    throw new HttpError(403, "Cross-origin request rejected");
+  }
+}
+
+export async function readJsonBody(req: Request, maxBytes = 262144): Promise<any> {
+  const text = await req.text();
+  if (text.length > maxBytes) throw new HttpError(413, "Request body too large");
+  if (!text.trim()) return {};
+  try {
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new HttpError(400, "JSON object body required");
+    }
+    return parsed;
+  } catch (err) {
+    if (err instanceof HttpError) throw err;
+    throw new HttpError(400, "Invalid JSON body");
+  }
+}
+
+export function requireString(value: unknown, field: string, maxLength: number): string {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new HttpError(400, field + " is required");
+  }
+  if (value.length > maxLength) throw new HttpError(400, field + " is too long");
+  return value;
+}
+
+export function optionalString(value: unknown, field: string, maxLength: number, fallback = ""): string {
+  if (value === undefined || value === null) return fallback;
+  if (typeof value !== "string") throw new HttpError(400, field + " must be a string");
+  if (value.length > maxLength) throw new HttpError(400, field + " is too long");
+  return value;
+}
+
+/** In-memory login throttle: 10 failures per IP+username per 15 minutes. */
+const loginFailures = new Map<string, { count: number; resetAt: number }>();
+
+export function loginRateLimitKey(req: Request, username: string): string {
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() ||
+    req.headers.get("x-real-ip") || "unknown";
+  return ip + "|" + username.toLowerCase();
+}
+
+export function assertLoginNotRateLimited(key: string): void {
+  const entry = loginFailures.get(key);
+  if (entry && entry.resetAt > Date.now() && entry.count >= 10) {
+    throw new HttpError(429, "Too many failed login attempts; try again later");
+  }
+}
+
+export function recordLoginFailure(key: string): void {
+  const now = Date.now();
+  const entry = loginFailures.get(key);
+  if (!entry || entry.resetAt <= now) {
+    loginFailures.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 });
+  } else {
+    entry.count++;
+  }
+  if (loginFailures.size > 10000) {
+    for (const [k, v] of loginFailures) if (v.resetAt <= now) loginFailures.delete(k);
+  }
+}
+
+export function clearLoginFailures(key: string): void {
+  loginFailures.delete(key);
+}
+
 /**
  * Auto-initialize cooperative on first launch if uninitialized
  */
 function ensureCoopInitialized(store: LegitBlockStore) {
   if (store.blockchain.chain.length > 0) {
+    return;
+  }
+  // Seeding a demo cooperative (fake founding members, pre-cast votes)
+  // on any read is a development convenience. In production the ledger
+  // stays uninitialized until an admin initializes it via
+  // POST /api/blockchain/init, unless TOWNHALL_AUTO_INIT=true.
+  if (process.env.NODE_ENV === "production" &&
+      process.env.TOWNHALL_AUTO_INIT !== "true" &&
+      !mockLdapEnabled()) {
     return;
   }
 

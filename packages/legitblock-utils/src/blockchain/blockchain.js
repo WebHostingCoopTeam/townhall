@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Block } from "./block.js";
 import { hashObject } from "./crypto.js";
+import { atomicWriteFileSync } from "../storage/atomicWrite.js";
 
 /**
  * Organizational Blockchain class managing the immutable ledger
@@ -16,7 +17,9 @@ export class Blockchain {
    */
   constructor({ organization = {}, difficulty = 1, chain = [] } = {}) {
     this.organization = organization;
-    this.difficulty = difficulty;
+    // Clamp: difficulty comes from the on-disk file, and an absurd value
+    // would make mineBlock loop effectively forever on the next write.
+    this.difficulty = Number.isInteger(difficulty) ? Math.min(Math.max(difficulty, 0), 8) : 1;
     this.chain = chain.length > 0 ? chain.map(b => (b instanceof Block ? b : Block.fromJSON(b))) : [];
   }
 
@@ -44,6 +47,20 @@ export class Blockchain {
     if (this.chain.length > 0) {
       throw new Error("Blockchain already initialized with a genesis block");
     }
+    if (!orgName || typeof orgName !== "string" || !orgType || typeof orgType !== "string") {
+      throw new Error("Organization name and type are required");
+    }
+    if (!Array.isArray(foundingMembers) || !Array.isArray(initialDocuments)) {
+      throw new Error("foundingMembers and initialDocuments must be arrays");
+    }
+    const memberIds = foundingMembers.map(m => m && (m.id || m.username || m.dn));
+    if (memberIds.some(id => !id) || new Set(memberIds).size !== memberIds.length) {
+      throw new Error("Every founding member needs a unique id");
+    }
+    const docIds = initialDocuments.map(d => d && d.id);
+    if (docIds.some(id => !id) || new Set(docIds).size !== docIds.length) {
+      throw new Error("Every initial document needs a unique id");
+    }
 
     this.organization = {
       id: "org-" + Date.now(),
@@ -64,14 +81,16 @@ export class Blockchain {
 
     const genesisPayload = {
       message: "LegitBlock Genesis: " + orgName + " (" + orgType + ")",
-      organization: this.organization,
-      foundingMembers: this.organization.foundingMembers,
+      // Deep-clone: sharing the reference meant mutating
+      // blockchain.organization later silently corrupted the genesis hash.
+      organization: structuredClone(this.organization),
+      foundingMembers: structuredClone(this.organization.foundingMembers),
       initialDocumentsSummary: initialDocuments.map(doc => ({
         id: doc.id,
         title: doc.title,
         category: doc.category,
         version: doc.version || "1.0",
-        hash: doc.hash || hashObject(doc.content)
+        hash: hashObject(doc.content ?? "")
       }))
     };
 
@@ -119,6 +138,7 @@ export class Blockchain {
    * @returns {Block}
    */
   addBlock(type, data, validator = "system") {
+    if (!type || typeof type !== "string") throw new Error("Block type is required");
     const latestBlock = this.getLatestBlock();
     if (!latestBlock) {
       throw new Error("Cannot add block to uninitialized chain: initialize genesis first");
@@ -151,6 +171,12 @@ export class Blockchain {
    * @returns {Block}
    */
   recordDocumentInsert({ document, proposalId = null, validator = "system", notes = "" }) {
+    if (!document || !document.id || !document.title) {
+      throw new Error("Document id and title are required");
+    }
+    if (this.getAllDocuments().some(d => d.id === document.id)) {
+      throw new Error("Document already exists: " + document.id);
+    }
     const payload = {
       action: "INSERT",
       proposalId,
@@ -159,7 +185,7 @@ export class Blockchain {
       category: document.category,
       version: document.version || "1.0",
       content: document.content,
-      contentHash: document.hash || hashObject(document.content),
+      contentHash: hashObject(document.content ?? ""),
       effectiveDate: document.effectiveDate || new Date().toISOString(),
       status: "active",
       notes
@@ -189,6 +215,9 @@ export class Blockchain {
     validator = "system",
     notes = ""
   }) {
+    if (!documentId || !this.getAllDocuments().some(d => d.id === documentId)) {
+      throw new Error("Cannot amend nonexistent document: " + documentId);
+    }
     const payload = {
       action: "AMEND",
       proposalId,
@@ -203,6 +232,27 @@ export class Blockchain {
       notes
     };
     return this.addBlock("DOCUMENT_AMEND", payload, validator);
+  }
+
+  /**
+   * Record removing a document from the active set (history is retained)
+   */
+  recordDocumentRemove({ documentId, proposalId = null, validator = "system", notes = "" }) {
+    const existing = this.getAllDocuments().find(d => d.id === documentId);
+    if (!existing) {
+      throw new Error("Cannot remove nonexistent document: " + documentId);
+    }
+    return this.addBlock("DOCUMENT_REMOVE", {
+      action: "REMOVE",
+      proposalId,
+      documentId,
+      title: existing.title,
+      version: existing.version,
+      contentHash: existing.contentHash,
+      effectiveDate: new Date().toISOString(),
+      status: "removed",
+      notes
+    }, validator);
   }
 
   /**
@@ -245,6 +295,15 @@ export class Blockchain {
    * @returns {Block}
    */
   recordMemberUpdate(member, action = "ADD", validator = "system") {
+    if (!member || !(member.id || member.username)) {
+      throw new Error("Member action requires a member with an id");
+    }
+    if (!["ADD", "REMOVE", "UPDATE"].includes(action)) {
+      throw new Error("Invalid member action: " + action);
+    }
+    if (action === "REMOVE" && !this.getMembers().some(m => m.id === (member.id || member.username))) {
+      throw new Error("Cannot remove nonexistent member: " + (member.id || member.username));
+    }
     const payload = {
       action,
       member: {
@@ -270,12 +329,33 @@ export class Blockchain {
 
     // Validate Genesis block
     const genesis = this.chain[0];
-    if (genesis.index !== 0 || !genesis.isValid()) {
+    if (genesis.index !== 0 || genesis.type !== "GENESIS" ||
+        genesis.previousHash !== "0".repeat(64) || !genesis.isValid()) {
       return {
         valid: false,
         error: "Genesis block is invalid or corrupted",
         brokenBlockIndex: 0
       };
+    }
+
+    // The top-level organization copy in the file must match the genesis
+    // payload; otherwise membership could be edited outside the chain.
+    if (genesis.data && genesis.data.organization && this.organization &&
+        Object.keys(this.organization).length > 0 &&
+        hashObject(genesis.data.organization) !== hashObject(this.organization)) {
+      return {
+        valid: false,
+        error: "Organization metadata does not match genesis block",
+        brokenBlockIndex: 0
+      };
+    }
+    if (this.difficulty > 0) {
+      const target = "0".repeat(this.difficulty);
+      for (let i = 0; i < this.chain.length; i++) {
+        if (!String(this.chain[i].hash).startsWith(target)) {
+          return { valid: false, error: "Block #" + i + " does not meet mining difficulty", brokenBlockIndex: i };
+        }
+      }
     }
 
     // Validate subsequent blocks
@@ -334,6 +414,8 @@ export class Blockchain {
           latestBlockIndex: block.index,
           historyCount: 1
         });
+      } else if (block.type === "DOCUMENT_REMOVE") {
+        docsMap.delete(block.data.documentId);
       } else if (block.type === "DOCUMENT_AMEND") {
         const d = block.data;
         const existing = docsMap.get(d.documentId) || {};
@@ -341,6 +423,7 @@ export class Blockchain {
           ...existing,
           id: d.documentId,
           title: d.title || existing.title,
+          category: d.category || existing.category,
           version: d.version,
           content: d.content,
           contentHash: d.contentHash,
@@ -365,7 +448,7 @@ export class Blockchain {
 
     for (const block of this.chain) {
       if (
-        (block.type === "DOCUMENT_INSERT" || block.type === "DOCUMENT_AMEND") &&
+        (block.type === "DOCUMENT_INSERT" || block.type === "DOCUMENT_AMEND" || block.type === "DOCUMENT_REMOVE") &&
         block.data.documentId === documentId
       ) {
         history.push({
@@ -394,8 +477,13 @@ export class Blockchain {
   getMembers() {
     const membersMap = new Map();
 
-    if (this.organization && Array.isArray(this.organization.foundingMembers)) {
-      for (const m of this.organization.foundingMembers) {
+    const genesis = this.chain[0];
+    const founding = (genesis && genesis.data && Array.isArray(genesis.data.foundingMembers))
+      ? genesis.data.foundingMembers
+      : (this.organization && Array.isArray(this.organization.foundingMembers)
+          ? this.organization.foundingMembers : []);
+    {
+      for (const m of founding) {
         membersMap.set(m.id, { ...m, status: "active" });
       }
     }
@@ -435,7 +523,7 @@ export class Blockchain {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
-    fs.writeFileSync(filepath, JSON.stringify(this.toJSON(), null, 2), "utf8");
+    atomicWriteFileSync(filepath, JSON.stringify(this.toJSON(), null, 2));
   }
 
   /**

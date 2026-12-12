@@ -111,11 +111,18 @@ async function runE2ETest() {
   console.log("✓ Forum community upvoting verified");
 
   // Promote from Forum to LegitBlock Blockchain Proposal!
+  const bylaws = bc.getAllDocuments().find(d => d.category === "governance") || bc.getAllDocuments()[0];
   const promotedProposal = engine.createProposal({
     type: ProposalType.AMENDMENT,
     title: ideaThread.title.replace(/^Idea:\s*/i, ""),
     description: `${ideaThread.content}\n\nPromoted from forum thread #${ideaThread.id}`,
-    proposer: { id: "elena", name: "Elena Rostova" }
+    proposer: { id: "elena", name: "Elena Rostova" },
+    targetDocumentId: bylaws.id,
+    targetDocumentTitle: bylaws.title,
+    documentData: {
+      content: bylaws.content + "\n\n## Green Energy Standard\nAll coop servers run on 100% green energy.\n",
+      proposedVersion: "1.2"
+    }
   });
 
   forum.promoteThreadToProposal({

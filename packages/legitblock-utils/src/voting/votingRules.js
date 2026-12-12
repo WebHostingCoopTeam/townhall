@@ -57,6 +57,14 @@ export function evaluateVotingRule(tally, rule = DefaultVotingRules.SIMPLE_MAJOR
   const { totalEligible = 1, totalCast = 0, approve = 0, reject = 0, abstain = 0 } = tally;
   const quorumPercentage = rule.quorumPercentage ?? 50;
   const passingThreshold = rule.passingThresholdPercentage ?? 50.01;
+  // A tampered/degenerate rule must never make a proposal pass trivially.
+  if (!Number.isFinite(quorumPercentage) || quorumPercentage < 0 || quorumPercentage > 100 ||
+      !Number.isFinite(passingThreshold) || passingThreshold <= 0 || passingThreshold > 100) {
+    return { passed: false, quorumMet: false, thresholdMet: false, reason: "Invalid voting rule" };
+  }
+  if (!Number.isFinite(totalEligible) || totalEligible <= 0) {
+    return { passed: false, quorumMet: false, thresholdMet: false, reason: "No eligible members" };
+  }
 
   // Quorum check (total participants who cast vote vs total eligible members)
   const participationRate = totalEligible > 0 ? (totalCast / totalEligible) * 100 : 0;

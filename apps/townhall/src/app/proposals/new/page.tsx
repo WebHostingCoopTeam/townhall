@@ -145,10 +145,10 @@ function NewProposalForm() {
       <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-neutral-200 shadow-sm p-6 sm:p-8 space-y-6">
         {/* Proposal Title */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
+          <label htmlFor="proposal-field-1" className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
             Proposal Title *
           </label>
-          <input
+          <input id="proposal-field-1"
             type="text"
             required
             value={title}
@@ -161,10 +161,10 @@ function NewProposalForm() {
         {/* Proposal Type & Voting Rule */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
+            <label htmlFor="proposal-field-2" className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
               Proposal Category
             </label>
-            <select
+            <select id="proposal-field-2"
               value={type}
               onChange={e => setType(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
@@ -177,10 +177,10 @@ function NewProposalForm() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
+            <label htmlFor="proposal-field-3" className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
               Voting Rule
             </label>
-            <select
+            <select id="proposal-field-3"
               value={votingRuleType}
               onChange={e => setVotingRuleType(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
@@ -196,10 +196,10 @@ function NewProposalForm() {
         {/* Target Document (if amendment) */}
         {type === "AMENDMENT" && (
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
+            <label htmlFor="proposal-field-4" className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
               Target Cooperative Document to Amend
             </label>
-            <select
+            <select id="proposal-field-4"
               value={targetDocumentId}
               onChange={e => handleDocChange(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
@@ -215,10 +215,10 @@ function NewProposalForm() {
 
         {/* Rationale & Description */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
+          <label htmlFor="proposal-field-5" className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
             Rationale & Discussion Summary
           </label>
-          <textarea
+          <textarea id="proposal-field-5"
             rows={4}
             value={description}
             onChange={e => setDescription(e.target.value)}
@@ -229,13 +229,13 @@ function NewProposalForm() {
 
         {/* Proposed Document Text / Content */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
+          <label htmlFor="proposal-field-6" className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
             Full Proposed Document / Policy Content (Markdown)
           </label>
           <p className="text-[11px] text-neutral-500 mb-1.5">
             The LegitBlock blockchain diff engine will automatically calculate the exact line-by-line additions and deletions relative to the current version.
           </p>
-          <textarea
+          <textarea id="proposal-field-6"
             rows={10}
             value={proposedContent}
             onChange={e => setProposedContent(e.target.value)}

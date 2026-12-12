@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -32,7 +32,7 @@ export default function ProposalDetailPage() {
   const [executing, setExecuting] = useState(false);
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
-  const fetchProposal = () => {
+  const fetchProposal = useCallback(() => {
     Promise.all([
       fetch(`/api/proposals/${id}`).then(r => r.json()),
       fetch("/api/auth/me").then(r => r.json()).catch(() => ({ authenticated: false, user: null }))
@@ -43,11 +43,11 @@ export default function ProposalDetailPage() {
       })
       .catch(console.error)
       .finally(() => setLoading(false));
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchProposal();
-  }, [id]);
+  }, [fetchProposal]);
 
   const handleVote = async (decision: "APPROVE" | "REJECT" | "ABSTAIN") => {
     if (!user) {

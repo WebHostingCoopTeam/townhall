@@ -1,5 +1,7 @@
 # Townhall Helm values. Production checklist:
-#  - set ldap.url (unset = mock demo personas, never for production)
+#  - set ldap.url to a real directory, prefer ldaps:// (unset in
+#    production = logins fail closed; the mock demo directory is
+#    never enabled implicitly in production)
 #  - supply secrets via existingSecret (preferred) with keys:
 #      session-secret  (>= 32 chars, required in production)
 #      ldap-bind-password (only if ldap.bindDN is set)
@@ -58,14 +60,19 @@ ingress:
   #   - secretName: townhall-tls
   #     hosts: [townhall.example.org]
 
-# LDAP directory. ldap.url unset enables mock demo personas (dev only).
+# LDAP directory. ldap.url is required in production: unset means
+# logins fail closed (mock demo personas are dev-only / explicit
+# opt-in). Plaintext ldap:// is refused in production unless
+# allowPlaintext is set (trusted internal directory only).
 ldap:
   url: ""
   baseDN: dc=townhall,dc=coop
   bindDN: ""
+  allowPlaintext: false
 
 # Secrets: prefer an externally managed Secret (existingSecret) with keys
-# session-secret and optionally ldap-bind-password. Alternatively set
+# session-secret (injected as SESSION_SECRET, the accepted alias of
+# JWT_SECRET) and optionally ldap-bind-password. Alternatively set
 # sessionSecret / ldapBindPassword here and the chart creates a
 # Secret (values end up in Helm release history - not recommended).
 existingSecret: ""

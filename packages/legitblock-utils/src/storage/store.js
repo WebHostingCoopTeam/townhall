@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Blockchain } from "../blockchain/blockchain.js";
 import { VotingEngine } from "../voting/engine.js";
+import { atomicWriteFileSync, quarantineCorruptFile, fileSignature } from "./atomicWrite.js";
 
 /**
  * File-based state persistence store for LegitBlock
@@ -14,8 +15,8 @@ export class LegitBlockStore {
     this.dataDir = path.resolve(dataDir);
     this.blockchainFile = path.join(this.dataDir, "blockchain.json");
     this.proposalsFile = path.join(this.dataDir, "proposals.json");
-    this.lastChainMtime = 0;
-    this.lastPropMtime = 0;
+    this.lastChainSig = null;
+    this.lastPropSig = null;
     this.ensureDir();
 
     this.blockchain = this.loadBlockchain();
@@ -29,17 +30,15 @@ export class LegitBlockStore {
   }
 
   syncIfModified() {
-    if (fs.existsSync(this.blockchainFile)) {
-      const stat = fs.statSync(this.blockchainFile);
-      if (stat.mtimeMs > this.lastChainMtime) {
-        this.blockchain = this.loadBlockchain();
-      }
+    // Signature (mtime+size+inode), not mtime alone: two writes inside
+    // one mtime tick, or an atomic rename, must still be noticed.
+    const chainSig = fileSignature(this.blockchainFile);
+    if (chainSig && chainSig !== this.lastChainSig) {
+      this.blockchain = this.loadBlockchain();
     }
-    if (fs.existsSync(this.proposalsFile)) {
-      const stat = fs.statSync(this.proposalsFile);
-      if (stat.mtimeMs > this.lastPropMtime) {
-        this.votingEngine = this.loadVotingEngine();
-      }
+    const propSig = fileSignature(this.proposalsFile);
+    if (propSig && propSig !== this.lastPropSig) {
+      this.votingEngine = this.loadVotingEngine();
     }
   }
 
@@ -59,14 +58,20 @@ export class LegitBlockStore {
   loadBlockchain() {
     if (fs.existsSync(this.blockchainFile)) {
       try {
-        const stat = fs.statSync(this.blockchainFile);
-        this.lastChainMtime = stat.mtimeMs;
         const bc = Blockchain.loadFromFile(this.blockchainFile);
+        this.lastChainSig = fileSignature(this.blockchainFile);
         return bc;
       } catch (err) {
-        console.error("Failed to load blockchain, creating new:", err);
+        // Fail closed: silently starting an empty chain and saving over
+        // the corrupt file destroys the only copy of the ledger.
+        const quarantined = quarantineCorruptFile(this.blockchainFile);
+        throw new Error(
+          "Blockchain file is corrupt and was quarantined to " + quarantined +
+          " for manual recovery: " + err.message
+        );
       }
     }
+    this.lastChainSig = null;
     return new Blockchain({ difficulty: 1 });
   }
 
@@ -76,9 +81,7 @@ export class LegitBlockStore {
   saveBlockchain() {
     this.ensureDir();
     this.blockchain.saveToFile(this.blockchainFile);
-    if (fs.existsSync(this.blockchainFile)) {
-      this.lastChainMtime = fs.statSync(this.blockchainFile).mtimeMs;
-    }
+    this.lastChainSig = fileSignature(this.blockchainFile);
   }
 
   /**
@@ -88,14 +91,19 @@ export class LegitBlockStore {
   loadVotingEngine() {
     if (fs.existsSync(this.proposalsFile)) {
       try {
-        const stat = fs.statSync(this.proposalsFile);
-        this.lastPropMtime = stat.mtimeMs;
         const raw = fs.readFileSync(this.proposalsFile, "utf8");
-        return VotingEngine.fromJSON(JSON.parse(raw));
+        const engine = VotingEngine.fromJSON(JSON.parse(raw));
+        this.lastPropSig = fileSignature(this.proposalsFile);
+        return engine;
       } catch (err) {
-        console.error("Failed to load proposals, creating new:", err);
+        const quarantined = quarantineCorruptFile(this.proposalsFile);
+        throw new Error(
+          "Proposals file is corrupt and was quarantined to " + quarantined +
+          " for manual recovery: " + err.message
+        );
       }
     }
+    this.lastPropSig = null;
     return new VotingEngine();
   }
 
@@ -104,10 +112,8 @@ export class LegitBlockStore {
    */
   saveVotingEngine() {
     this.ensureDir();
-    fs.writeFileSync(this.proposalsFile, JSON.stringify(this.votingEngine.toJSON(), null, 2), "utf8");
-    if (fs.existsSync(this.proposalsFile)) {
-      this.lastPropMtime = fs.statSync(this.proposalsFile).mtimeMs;
-    }
+    atomicWriteFileSync(this.proposalsFile, JSON.stringify(this.votingEngine.toJSON(), null, 2));
+    this.lastPropSig = fileSignature(this.proposalsFile);
   }
 
   /**
@@ -118,7 +124,7 @@ export class LegitBlockStore {
     if (fs.existsSync(this.proposalsFile)) fs.unlinkSync(this.proposalsFile);
     this.blockchain = new Blockchain({ difficulty: 1 });
     this.votingEngine = new VotingEngine();
-    this.lastChainMtime = 0;
-    this.lastPropMtime = 0;
+    this.lastChainSig = null;
+    this.lastPropSig = null;
   }
 }

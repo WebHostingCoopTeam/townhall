@@ -5,9 +5,14 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "node test/forum-test.js"
+    "test": "node test/forum-test.js && node test/forum-security-test.js"
   },
-  "keywords": ["forum", "community", "governance", "cooperative"],
+  "keywords": [
+    "forum",
+    "community",
+    "governance",
+    "cooperative"
+  ],
   "author": "Townhall Team",
   "license": "MIT",
   "dependencies": {}

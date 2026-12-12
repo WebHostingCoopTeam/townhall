@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
-import { getBlockchain } from "@/lib/ledger";
+import { getBlockchain, errorResponse } from "@/lib/ledger";
 
 export async function GET() {
   try {
@@ -10,7 +10,8 @@ export async function GET() {
       documents: docs.map((d: any) => d.toJSON ? d.toJSON() : d),
       count: docs.length
     });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err) {
+    const { error, status } = errorResponse(err);
+    return NextResponse.json({ error }, { status });
   }
 }
