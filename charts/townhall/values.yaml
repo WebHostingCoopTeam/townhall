@@ -1,0 +1,102 @@
+# Townhall Helm values. Production checklist:
+#  - set ldap.url (unset = mock demo personas, never for production)
+#  - supply secrets via existingSecret (preferred) with keys:
+#      session-secret  (>= 32 chars, required in production)
+#      ldap-bind-password (only if ldap.bindDN is set)
+#  - keep replicaCount at 1: data stores are whole-file JSON writes
+#    without locking, so concurrent writers can corrupt them.
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/webhostingcoopteam/townhall
+  tag: "" # defaults to chart appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 3000
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: townhall.example.org
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  # tls:
+  #   - secretName: townhall-tls
+  #     hosts: [townhall.example.org]
+
+# LDAP directory. ldap.url unset enables mock demo personas (dev only).
+ldap:
+  url: ""
+  baseDN: dc=townhall,dc=coop
+  bindDN: ""
+
+# Secrets: prefer an externally managed Secret (existingSecret) with keys
+# session-secret and optionally ldap-bind-password. Alternatively set
+# sessionSecret / ldapBindPassword here and the chart creates a
+# Secret (values end up in Helm release history - not recommended).
+existingSecret: ""
+sessionSecret: ""
+ldapBindPassword: ""
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  existingClaim: ""
+  annotations: {}
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+
+probes:
+  readiness:
+    initialDelaySeconds: 5
+    periodSeconds: 10
+  liveness:
+    initialDelaySeconds: 15
+    periodSeconds: 20
+
+extraEnv: []
+nodeSelector: {}
+tolerations: []
+affinity: {}

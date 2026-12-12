@@ -1,0 +1,9 @@
+Townhall is deploying as {{ include "townhall.fullname" . }}.
+{{- if not .Values.ldap.url }}
+WARNING: ldap.url is unset - mock demo personas are enabled. Set ldap.url for production.
+{{- end }}
+{{- if and (not .Values.existingSecret) (not .Values.sessionSecret) }}
+WARNING: no session secret supplied; the app fails closed in production until
+existingSecret (key session-secret) or sessionSecret is set.
+{{- end }}
+Data (LegitBlock + forum JSON) lives on the {{ if .Values.persistence.enabled }}PVC at /data{{ else }}ephemeral emptyDir - data will be lost on restart{{ end }}.
