@@ -3,40 +3,97 @@ import { authenticateMockLdap, searchMockLdap, MOCK_LDAP_USERS } from "./mockLda
 import { signUserToken, verifyUserToken } from "./jwt.js";
 
 /**
+ * Escape a value for safe interpolation into an LDAP search filter
+ * (RFC 4515): *, (, ), backslash and NUL must never reach the filter
+ * raw, or a username like "*)(uid=admin" becomes filter injection.
+ */
+export function escapeLdapFilterValue(value) {
+  return String(value).replace(/[\\*()\0]/g, ch =>
+    "\\" + ch.charCodeAt(0).toString(16).padStart(2, "0"));
+}
+
+const ROLE_GROUPS = [
+  ["admin", new Set(["admin", "admins", "administrators", "administrator"])],
+  ["chair", new Set(["board", "trustees", "trustee", "chair", "chairs"])],
+  ["officer", new Set(["officers", "officer", "secretary", "treasurer"])]
+];
+
+/**
+ * Map group DNs to a role by exact CN/OU value. Substring matching
+ * (the old /admin/i test) promoted e.g. cn=notadmins to admin.
+ */
+export function roleFromGroups(groups) {
+  const names = new Set();
+  for (const dn of groups || []) {
+    for (const part of String(dn).split(",")) {
+      const eq = part.indexOf("=");
+      if (eq > 0) names.add(part.slice(eq + 1).trim().toLowerCase());
+    }
+  }
+  for (const [role, groupNames] of ROLE_GROUPS) {
+    for (const name of names) if (groupNames.has(name)) return role;
+  }
+  return "member";
+}
+
+function firstValue(v) {
+  return Array.isArray(v) ? v[0] : v;
+}
+
+/**
  * Full LDAP Authentication and Authorization Provider
  * Supports connecting to standard LDAP / Active Directory servers,
- * with fallback to embedded mock directory for self-contained testing.
+ * with an embedded mock directory for development and testing only.
+ * The mock directory has publicly known passwords, so it is never
+ * enabled implicitly in production.
  */
 export class LDAPAuthProvider {
-  /**
-   * @param {object} [config={}]
-   * @param {string} [config.url] - e.g. "ldap://ldap.example.com:389"
-   * @param {string} [config.baseDN="dc=legitblock,dc=org"]
-   * @param {string} [config.bindDN] - Admin bind DN
-   * @param {string} [config.bindPassword] - Admin bind password
-   * @param {string} [config.userSearchFilter="(&(objectClass=inetOrgPerson)(uid={{username}}))"]
-   * @param {boolean} [config.useMock=true] - Use mock directory when true or if url is not provided
-   */
   constructor(config = {}) {
+    const url = config.url || process.env.LDAP_URL;
     this.config = {
-      url: process.env.LDAP_URL || config.url,
-      baseDN: process.env.LDAP_BASE_DN || config.baseDN || "dc=legitblock,dc=org",
-      bindDN: process.env.LDAP_BIND_DN || config.bindDN,
-      bindPassword: process.env.LDAP_BIND_PASSWORD || config.bindPassword,
+      url,
+      baseDN: config.baseDN || process.env.LDAP_BASE_DN || "dc=legitblock,dc=org",
+      bindDN: config.bindDN || process.env.LDAP_BIND_DN,
+      bindPassword: config.bindPassword || process.env.LDAP_BIND_PASSWORD,
       userSearchFilter: config.userSearchFilter || "(&(objectClass=inetOrgPerson)(|(uid={{username}})(mail={{username}})))",
-      useMock: config.useMock !== undefined ? config.useMock : !config.url && !process.env.LDAP_URL
+      useMock: config.useMock !== undefined
+        ? config.useMock
+        : !url && process.env.NODE_ENV !== "production"
     };
+  }
+
+  _client() {
+    return new Client({
+      url: this.config.url,
+      timeout: 10000,
+      connectTimeout: 5000
+    });
+  }
+
+  _assertConfigured() {
+    if (!this.config.url) {
+      throw new Error("LDAP is not configured (set LDAP_URL, or ALLOW_MOCK_LDAP=true for demo mode)");
+    }
+    if (this.config.bindDN && !this.config.bindPassword) {
+      throw new Error("LDAP_BIND_DN is set but LDAP_BIND_PASSWORD is missing");
+    }
+    if (process.env.NODE_ENV === "production" &&
+        this.config.url.startsWith("ldap://") &&
+        process.env.LDAP_ALLOW_PLAINTEXT !== "true") {
+      throw new Error("Refusing plaintext ldap:// in production (use ldaps:// or set LDAP_ALLOW_PLAINTEXT=true for a trusted internal directory)");
+    }
   }
 
   /**
    * Authenticate a user by username/email and password
-   * @param {string} username
-   * @param {string} password
    * @returns {Promise<{ success: boolean, user?: object, token?: string, error?: string }>}
    */
   async authenticate(username, password) {
-    if (!username || !password) {
+    if (!username || !password || typeof username !== "string" || typeof password !== "string") {
       return { success: false, error: "Username and password are required" };
+    }
+    if (username.length > 256 || password.length > 1024) {
+      return { success: false, error: "Invalid LDAP credentials" };
     }
 
     if (this.config.useMock) {
@@ -48,56 +105,56 @@ export class LDAPAuthProvider {
       return { success: true, user, token };
     }
 
-    // Real LDAP Server Authentication
-    const client = new Client({ url: this.config.url });
+    let client;
     try {
-      // Step 1: Bind as search/admin user if configured
+      this._assertConfigured();
+      client = this._client();
       if (this.config.bindDN) {
         await client.bind(this.config.bindDN, this.config.bindPassword);
       }
 
-      // Step 2: Search for user DN
-      const filter = this.config.userSearchFilter.replace(/{{username}}/g, username);
+      const filter = this.config.userSearchFilter.replace(
+        /{{username}}/g, escapeLdapFilterValue(username));
       const { searchEntries } = await client.search(this.config.baseDN, {
         filter,
         scope: "sub",
-        attributes: ["dn", "cn", "sn", "mail", "title", "memberOf"]
+        attributes: ["dn", "uid", "cn", "sn", "mail", "title", "memberOf"],
+        sizeLimit: 2
       });
 
       if (!searchEntries || searchEntries.length === 0) {
-        await client.unbind();
-        return { success: false, error: "LDAP user not found" };
+        return { success: false, error: "Invalid LDAP credentials" };
+      }
+      if (searchEntries.length > 1) {
+        // Ambiguous identity: never guess which entry to bind as.
+        return { success: false, error: "Invalid LDAP credentials" };
       }
 
       const userEntry = searchEntries[0];
       const userDN = userEntry.dn;
 
-      // Step 3: Verify credentials by binding as the user
-      const userClient = new Client({ url: this.config.url });
+      const userClient = this._client();
       try {
         await userClient.bind(userDN, password);
-        await userClient.unbind();
-      } catch (bindErr) {
-        await userClient.unbind();
-        return { success: false, error: "Invalid LDAP password" };
+      } catch {
+        return { success: false, error: "Invalid LDAP credentials" };
+      } finally {
+        try { await userClient.unbind(); } catch { /* already closed */ }
       }
 
-      await client.unbind();
-
-      // Determine role from groups or title
-      const groups = Array.isArray(userEntry.memberOf) ? userEntry.memberOf : userEntry.memberOf ? [userEntry.memberOf] : [];
-      let role = "member";
-      if (groups.some(g => /admin/i.test(g))) role = "admin";
-      else if (groups.some(g => /board|trustee|chair/i.test(g))) role = "chair";
-      else if (groups.some(g => /officer/i.test(g))) role = "officer";
-
+      const groups = Array.isArray(userEntry.memberOf)
+        ? userEntry.memberOf.map(String)
+        : userEntry.memberOf ? [String(userEntry.memberOf)] : [];
+      // Identity is the uid (unique handle), not cn (display name,
+      // which need not be unique and can contain spaces).
+      const uid = String(firstValue(userEntry.uid) || username);
       const user = {
         dn: userDN,
-        username: String(userEntry.cn || username),
-        name: String(userEntry.cn || username),
-        email: String(userEntry.mail || `${username}@organization.local`),
-        title: String(userEntry.title || "Member"),
-        role,
+        username: uid,
+        name: String(firstValue(userEntry.cn) || uid),
+        email: String(firstValue(userEntry.mail) || ""),
+        title: String(firstValue(userEntry.title) || "Member"),
+        role: roleFromGroups(groups),
         groups,
         votingWeight: 1
       };
@@ -105,57 +162,60 @@ export class LDAPAuthProvider {
       const token = signUserToken(user);
       return { success: true, user, token };
     } catch (err) {
-      try { await client.unbind(); } catch {}
       return { success: false, error: "LDAP connection error: " + err.message };
+    } finally {
+      if (client) { try { await client.unbind(); } catch { /* already closed */ } }
     }
   }
 
   /**
    * Search for members in directory
-   * @param {string} query
    * @returns {Promise<Array<object>>}
    */
   async searchMembers(query = "") {
     if (this.config.useMock) {
       return searchMockLdap(query);
     }
-
-    const client = new Client({ url: this.config.url });
+    let client;
     try {
+      this._assertConfigured();
+      client = this._client();
       if (this.config.bindDN) {
         await client.bind(this.config.bindDN, this.config.bindPassword);
       }
-      const filter = query
-        ? `(&(objectClass=inetOrgPerson)(|(cn=*${query}*)(mail=*${query}*)))`
+      const q = escapeLdapFilterValue(String(query).slice(0, 128));
+      const filter = q
+        ? `(&(objectClass=inetOrgPerson)(|(cn=*${q}*)(mail=*${q}*)(uid=*${q}*)))`
         : "(objectClass=inetOrgPerson)";
 
       const { searchEntries } = await client.search(this.config.baseDN, {
         filter,
         scope: "sub",
-        attributes: ["dn", "cn", "mail", "title", "memberOf"]
+        attributes: ["dn", "uid", "cn", "mail", "title", "memberOf"],
+        sizeLimit: 500
       });
 
-      await client.unbind();
-
-      return (searchEntries || []).map(entry => ({
-        dn: entry.dn,
-        username: String(entry.cn),
-        name: String(entry.cn),
-        email: String(entry.mail || ""),
-        title: String(entry.title || "Member"),
-        groups: Array.isArray(entry.memberOf) ? entry.memberOf : []
-      }));
+      return (searchEntries || []).map(entry => {
+        const groups = Array.isArray(entry.memberOf)
+          ? entry.memberOf.map(String)
+          : entry.memberOf ? [String(entry.memberOf)] : [];
+        return {
+          dn: entry.dn,
+          username: String(firstValue(entry.uid) || firstValue(entry.cn) || ""),
+          name: String(firstValue(entry.cn) || ""),
+          email: String(firstValue(entry.mail) || ""),
+          title: String(firstValue(entry.title) || "Member"),
+          role: roleFromGroups(groups),
+          groups
+        };
+      });
     } catch {
-      try { await client.unbind(); } catch {}
       return [];
+    } finally {
+      if (client) { try { await client.unbind(); } catch { /* already closed */ } }
     }
   }
 
-  /**
-   * Verify an HTTP session token
-   * @param {string} token
-   * @returns {object|null}
-   */
   verifySession(token) {
     return verifyUserToken(token);
   }

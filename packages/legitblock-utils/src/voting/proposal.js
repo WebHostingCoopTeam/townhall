@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { DefaultVotingRules, VotingRuleType, evaluateVotingRule } from "./votingRules.js";
 
 export const ProposalType = {
@@ -41,7 +42,16 @@ export class Proposal {
     expiresAt = null,
     executedBlockIndex = null
   }) {
-    this.id = id || "prop-" + Date.now() + "-" + Math.random().toString(36).substring(2, 7);
+    this.id = id || "prop-" + randomUUID();
+    if (!Object.values(ProposalType).includes(type)) {
+      throw new Error("Invalid proposal type: " + type);
+    }
+    if (!title || typeof title !== "string" || !title.trim()) {
+      throw new Error("Proposal title is required");
+    }
+    if (!Object.values(ProposalStatus).includes(status)) {
+      throw new Error("Invalid proposal status: " + status);
+    }
     this.type = type;
     this.title = title;
     this.description = description;
@@ -50,7 +60,12 @@ export class Proposal {
     this.targetDocumentTitle = targetDocumentTitle;
     this.documentData = documentData;
     this.votingRule = votingRule;
-    this.votes = votes;
+    // Null-prototype: a voterId of "__proto__" must be a normal key,
+    // not a prototype mutation that silently drops the vote.
+    this.votes = Object.assign(Object.create(null), votes && typeof votes === "object" ? votes : {});
+    for (const [voterId, v] of Object.entries(this.votes)) {
+      if (!v || !Object.values(VoteDecision).includes(v.decision)) delete this.votes[voterId];
+    }
     this.status = status;
     this.createdAt = createdAt || new Date().toISOString();
     this.expiresAt = expiresAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -58,9 +73,19 @@ export class Proposal {
     this.tally = tally || this.calculateTally(1);
   }
 
+  isExpired(now = new Date()) {
+    return this.expiresAt && new Date(this.expiresAt).getTime() <= now.getTime();
+  }
+
   castVote({ voterId, voterName, decision, signature = null }) {
+    if (!voterId || typeof voterId !== "string") {
+      throw new Error("Voter id is required");
+    }
     if (this.status === ProposalStatus.EXECUTED || this.status === ProposalStatus.CANCELLED) {
       throw new Error("Cannot vote on proposal with status: " + this.status);
+    }
+    if (this.isExpired()) {
+      throw new Error("Voting has closed: proposal expired at " + this.expiresAt);
     }
     if (!Object.values(VoteDecision).includes(decision)) {
       throw new Error("Invalid vote decision: " + decision + ". Must be APPROVE, REJECT, or ABSTAIN");
@@ -75,12 +100,15 @@ export class Proposal {
     };
   }
 
-  calculateTally(totalEligibleMembers = 1) {
+  calculateTally(totalEligibleMembers = 1, eligibleVoterIds = null) {
     let approve = 0;
     let reject = 0;
     let abstain = 0;
 
     for (const v of Object.values(this.votes)) {
+      // When the eligible roster is known, ballots from anyone else
+      // (e.g. Sybil votes recorded before authz existed) do not count.
+      if (eligibleVoterIds && !eligibleVoterIds.has(v.voterId)) continue;
       if (v.decision === VoteDecision.APPROVE) approve++;
       else if (v.decision === VoteDecision.REJECT) reject++;
       else if (v.decision === VoteDecision.ABSTAIN) abstain++;
@@ -107,12 +135,12 @@ export class Proposal {
     return this.tally;
   }
 
-  updateStatus(totalEligibleMembers = 1) {
+  updateStatus(totalEligibleMembers = 1, eligibleVoterIds = null) {
     if (this.status === ProposalStatus.EXECUTED || this.status === ProposalStatus.CANCELLED) {
       return this.status;
     }
 
-    const tally = this.calculateTally(totalEligibleMembers);
+    const tally = this.calculateTally(totalEligibleMembers, eligibleVoterIds);
     if (tally.passed) {
       this.status = ProposalStatus.PASSED;
     } else if (tally.total >= totalEligibleMembers && !tally.passed) {
@@ -144,6 +172,12 @@ export class Proposal {
   }
 
   static fromJSON(json) {
-    return new Proposal(json);
+    // Tolerate legacy rows written before type/status validation existed
+    // rather than making the whole proposals file unloadable.
+    const safe = { ...json };
+    if (!Object.values(ProposalType).includes(safe.type)) safe.type = ProposalType.AMENDMENT;
+    if (!Object.values(ProposalStatus).includes(safe.status)) safe.status = ProposalStatus.ACTIVE;
+    if (!safe.title) safe.title = "(untitled proposal)";
+    return new Proposal(safe);
   }
 }

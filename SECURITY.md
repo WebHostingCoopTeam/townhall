@@ -28,9 +28,10 @@ ship a fix before publishing details.
 
 ## Deployment notes
 
-- Production must set a strong session secret (`SESSION_SECRET`, at
-  least 32 characters); the app fails closed without one. The Helm
-  chart expects it via an existing Kubernetes Secret — see
+- Production must set a strong session secret (`JWT_SECRET`, at
+  least 32 characters; `SESSION_SECRET` is an accepted alias and is
+  what the Helm chart injects); the app fails closed without one. The
+  Helm chart expects it via an existing Kubernetes Secret — see
   `charts/townhall/README.md`.
 - Prefer `ldaps://` for the LDAP connection and never enable demo/mock
   directory logins outside local development.

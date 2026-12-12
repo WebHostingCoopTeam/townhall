@@ -1,19 +1,17 @@
 import { NextResponse } from "next/server";
-import { getForumStore, getUserFromRequest, saveAll } from "@/lib/ledger";
+import { getForumStore, saveAll, requireUser, assertSameOrigin, errorResponse } from "@/lib/ledger";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string; replyId: string }> }) {
   const { id, replyId } = await params;
   try {
-    const user = getUserFromRequest(req);
-    const body = await req.json().catch(() => ({}));
-    const username = user ? user.username : (body.username || "anonymous-member");
-
+    assertSameOrigin(req);
+    const user = requireUser(req);
     const forum = getForumStore();
-    const result = forum.toggleReplyUpvote(id, replyId, username);
+    const result = forum.toggleReplyUpvote(id, replyId, user.username);
     saveAll();
-
     return NextResponse.json({ success: true, ...result });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err) {
+    const { error, status } = errorResponse(err);
+    return NextResponse.json({ error }, { status });
   }
 }

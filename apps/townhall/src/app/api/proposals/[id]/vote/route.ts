@@ -1,41 +1,39 @@
 import { NextResponse } from "next/server";
-import { getVotingEngine, getBlockchain, saveAll, getUserFromRequest } from "@/lib/ledger";
+import {
+  getVotingEngine, getBlockchain, saveAll, requireUser, requireMember,
+  assertSameOrigin, readJsonBody, errorResponse, HttpError, getMemberIds
+} from "@/lib/ledger";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
-    const user = getUserFromRequest(req);
-    const body = await req.json();
-    const { decision, voterId, voterName, signature } = body;
-
-    if (!decision || !["APPROVE", "REJECT", "ABSTAIN"].includes(decision)) {
-      return NextResponse.json({ error: "Decision must be APPROVE, REJECT, or ABSTAIN" }, { status: 400 });
+    assertSameOrigin(req);
+    const user = requireUser(req);
+    requireMember(user);
+    const body = await readJsonBody(req, 8192);
+    const { decision } = body;
+    if (!["APPROVE", "REJECT", "ABSTAIN"].includes(decision)) {
+      throw new HttpError(400, "Decision must be APPROVE, REJECT, or ABSTAIN");
     }
-
-    const voterIdentifier = user ? user.username : (voterId || "member-" + Date.now());
-    const voterDisplayName = user ? (user.name || user.username) : (voterName || voterIdentifier);
-
+    // Voter identity comes from the session only. Any voterId/voterName
+    // in the body is ignored: one member, one vote, no impersonation.
     const bc = getBlockchain();
     const members = bc.getMembers();
     const engine = getVotingEngine();
-
     const proposal = engine.castVote({
       proposalId: id,
-      voterId: voterIdentifier,
-      voterName: voterDisplayName,
+      voterId: user.username,
+      voterName: user.name || user.username,
       decision,
-      signature: signature || null,
-      totalEligibleMembers: members.length || 1
+      signature: typeof body.signature === "string" ? body.signature.slice(0, 4096) : null,
+      totalEligibleMembers: members.length,
+      eligibleVoterIds: getMemberIds()
     });
 
     saveAll();
-
-    return NextResponse.json({
-      success: true,
-      proposal: proposal.toJSON(),
-      tally: proposal.tally
-    });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ success: true, proposal: proposal.toJSON(), tally: proposal.tally });
+  } catch (err) {
+    const { error, status } = errorResponse(err);
+    return NextResponse.json({ error }, { status });
   }
 }

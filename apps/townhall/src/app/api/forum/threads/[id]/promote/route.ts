@@ -1,50 +1,61 @@
 import { NextResponse } from "next/server";
-import { getForumStore, getVotingEngine, getUserFromRequest, saveAll } from "@/lib/ledger";
+import {
+  getForumStore, getVotingEngine, saveAll, requireUser, requireMember,
+  assertSameOrigin, readJsonBody, optionalString, errorResponse, HttpError, OFFICER_ROLES
+} from "@/lib/ledger";
 import { ProposalType, DefaultVotingRules, VotingRuleType } from "@legitblock/legitblock-utils";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
-    const user = getUserFromRequest(req);
-    const body = await req.json().catch(() => ({}));
-    const {
-      title,
-      description,
-      type = ProposalType.GOVERNANCE_RULE_CHANGE,
-      targetDocumentId = null,
-      documentData = {},
-      votingRuleType = VotingRuleType.SIMPLE_MAJORITY
-    } = body;
+    assertSameOrigin(req);
+    const user = requireUser(req);
+    requireMember(user);
+    const body = await readJsonBody(req);
 
     const forum = getForumStore();
     const thread = forum.getThreadById(id);
-    if (!thread) {
-      return NextResponse.json({ error: "Thread not found" }, { status: 404 });
+    if (!thread) throw new HttpError(404, "Thread not found");
+    if (thread.linkedProposalId) {
+      throw new HttpError(409, "Thread already promoted to proposal: " + thread.linkedProposalId);
+    }
+    // Governance docs: the author or an officer promotes an idea.
+    if (thread.author.username !== user.username &&
+        !OFFICER_ROLES.includes(user.role || "member")) {
+      throw new HttpError(403, "Only the thread author or an officer may promote this thread");
     }
 
-    const proposer = user
-      ? { id: user.username, name: user.name || user.username }
-      : { id: thread.author.username, name: thread.author.name || thread.author.username };
+    const type = body.type ?? ProposalType.GOVERNANCE_RULE_CHANGE;
+    if (!Object.values(ProposalType).includes(type) || type === ProposalType.INITIAL_DOCUMENT) {
+      throw new HttpError(400, "Invalid proposal type");
+    }
+    const votingRuleType = body.votingRuleType ?? VotingRuleType.SIMPLE_MAJORITY;
+    if (!Object.values(VotingRuleType).includes(votingRuleType)) {
+      throw new HttpError(400, "Invalid voting rule type");
+    }
+    const documentData = body.documentData ?? {};
+    if (!documentData || typeof documentData !== "object" || Array.isArray(documentData) ||
+        JSON.stringify(documentData).length > 200000) {
+      throw new HttpError(400, "Invalid documentData");
+    }
 
-    const proposalTitle = title || thread.title.replace(/^Proposal Idea:\s*/i, "");
-    const proposalDesc = description || (
-      `${thread.content}\n\n---\n*Promoted from Coop Member Forum Discussion by ${proposer.name}.*`
-    );
+    const proposer = { id: user.username, name: user.name || user.username };
+    const proposalTitle = optionalString(body.title, "Title", 200) ||
+      thread.title.replace(/^Proposal Idea:\s*/i, "");
+    const proposalDesc = optionalString(body.description, "Description", 50000) ||
+      `${thread.content}\n\n---\n*Promoted from Coop Member Forum Discussion by ${proposer.name}.*`;
 
-    const rule = DefaultVotingRules[votingRuleType] || DefaultVotingRules[VotingRuleType.SIMPLE_MAJORITY];
     const engine = getVotingEngine();
-
     const proposal = engine.createProposal({
       type,
       title: proposalTitle,
       description: proposalDesc,
       proposer,
-      targetDocumentId,
+      targetDocumentId: typeof body.targetDocumentId === "string" ? body.targetDocumentId : null,
       documentData,
-      votingRule: rule
+      votingRule: DefaultVotingRules[votingRuleType]
     });
 
-    // Mark thread as promoted and link to this proposal
     forum.promoteThreadToProposal({
       threadId: thread.id,
       proposalId: proposal.id,
@@ -52,14 +63,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     });
 
     saveAll();
-
     return NextResponse.json({
       success: true,
       message: "Thread successfully promoted to official LegitBlock proposal!",
       proposal: proposal.toJSON(),
       thread
     });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err) {
+    const { error, status } = errorResponse(err);
+    return NextResponse.json({ error }, { status });
   }
 }

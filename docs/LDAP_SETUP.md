@@ -13,10 +13,18 @@ Configure these settings in your `.env.local` or container environment:
 | `LDAP_URL` | LDAP server endpoint with protocol and port | `ldap://ldap.coop.internal:389` or `ldaps://ldap.coop.internal:636` |
 | `LDAP_BASE_DN` | Base DN under which members are located | `ou=members,dc=webhosting,dc=coop` |
 | `LDAP_BIND_DN` | Optional service account DN used for searching users | `cn=townhall-service,ou=services,dc=webhosting,dc=coop` |
-| `LDAP_BIND_PASSWORD` | Password for the service account | `ServiceSecretKey123!` |
+| `LDAP_BIND_PASSWORD` | Password for the service account | *(set via secret store)* |
+| `JWT_SECRET` | Session-token signing secret (≥32 chars, required in production; `SESSION_SECRET` alias accepted, as injected by the Helm chart) | *(set via secret store)* |
 
 > [!NOTE]
-> If `LDAP_URL` is omitted, Townhall automatically enables the embedded demo directory (`MOCK_LDAP_USERS`), allowing full testing without external dependencies.
+> Outside production, omitting `LDAP_URL` enables the embedded demo
+> directory (`MOCK_LDAP_USERS`) for local testing. In production the demo
+> directory (publicly known passwords, including an admin account) is
+> **off** unless `ALLOW_MOCK_LDAP=true` is set explicitly, plaintext
+> `ldap://` is refused unless `LDAP_ALLOW_PLAINTEXT=true`, and
+> `JWT_SECRET` must be set. Usernames are escaped before interpolation
+> into search filters (RFC 4515), and an ambiguous search result
+> (more than one entry) fails authentication rather than guessing.
 
 ---
 
@@ -26,7 +34,8 @@ Townhall expects standard POSIX / `inetOrgPerson` user attributes:
 
 | Attribute | Townhall Field | Purpose |
 | :--- | :--- | :--- |
-| `cn` or `uid` | `username`, `name` | Display name and unique member handle |
+| `uid` | `username` | Unique member handle (voting identity; must match the ledger roster id) |
+| `cn` | `name` | Display name |
 | `mail` | `email` | Member email for communications and notifications |
 | `title` | `title` | Member title (e.g. "Operations Lead", "Worker-Owner") |
 | `memberOf` | `groups` | Organizational group memberships |
@@ -36,14 +45,9 @@ Townhall expects standard POSIX / `inetOrgPerson` user attributes:
 Townhall maps LDAP groups and titles to internal governance roles:
 
 ```javascript
-let role = "member";
-if (groups.some(g => /admin/i.test(g))) {
-  role = "admin";
-} else if (groups.some(g => /board|trustee|chair/i.test(g))) {
-  role = "chair";
-} else if (groups.some(g => /officer|secretary|treasurer/i.test(g))) {
-  role = "officer";
-}
+// Exact CN/OU value match (cn=administrators, cn=board, cn=officers, ...).
+// Substring matching would promote e.g. cn=notadmins to admin.
+role = roleFromGroups(groups); // see packages/legitblock-utils/src/auth/ldap.js
 ```
 
 ---

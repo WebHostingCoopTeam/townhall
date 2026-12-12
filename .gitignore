@@ -16,3 +16,4 @@ data/forum/*.json
 apps/townhall/data
 data/**/*.json
 !data/**/.gitkeep
+*.tsbuildinfo

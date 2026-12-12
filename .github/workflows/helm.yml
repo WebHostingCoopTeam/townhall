@@ -15,9 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
-      - run: helm lint charts/townhall --set existingSecret=ci --set ldap.url=ldap://ldap.example.org:389
-      - run: helm template townhall charts/townhall --set existingSecret=ci --set ldap.url=ldap://ldap.example.org:389 --set ingress.enabled=true > /tmp/rendered.yaml
-      - run: 'grep -q "kind: Deployment" /tmp/rendered.yaml && grep -q "kind: PersistentVolumeClaim" /tmp/rendered.yaml'
+      - run: helm lint charts/townhall --set existingSecret=ci --set ldap.url=ldaps://ldap.example.org:636
+      - run: helm template townhall charts/townhall --set existingSecret=ci --set ldap.url=ldaps://ldap.example.org:636 --set ingress.enabled=true > /tmp/rendered.yaml
+      - run: 'grep -q "kind: Deployment" /tmp/rendered.yaml && grep -q "kind: PersistentVolumeClaim" /tmp/rendered.yaml && grep -q "name: SESSION_SECRET" /tmp/rendered.yaml && grep -q "key: session-secret" /tmp/rendered.yaml'
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 20

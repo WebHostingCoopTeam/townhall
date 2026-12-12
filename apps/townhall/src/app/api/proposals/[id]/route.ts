@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
-import { getVotingEngine, getBlockchain, getForumStore } from "@/lib/ledger";
+import { getVotingEngine, getBlockchain, getForumStore, getMemberIds, errorResponse } from "@/lib/ledger";
 import { getDiffLines, computeUnifiedDiff } from "@legitblock/legitblock-utils";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       return NextResponse.json({ error: "Proposal not found" }, { status: 404 });
     }
 
-    proposal.updateStatus(members.length || 1);
+    proposal.updateStatus(members.length, getMemberIds());
 
     // If this proposal targets an existing document, load its current state from the blockchain
     let targetDocument = null;
@@ -45,7 +45,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       linkedForumThread,
       totalEligibleMembers: members.length
     });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err) {
+    const { error, status } = errorResponse(err);
+    return NextResponse.json({ error }, { status });
   }
 }

@@ -53,6 +53,10 @@ spec:
             - name: LDAP_BIND_DN
               value: {{ .Values.ldap.bindDN | quote }}
             {{- end }}
+            {{- if .Values.ldap.allowPlaintext }}
+            - name: LDAP_ALLOW_PLAINTEXT
+              value: "true"
+            {{- end }}
             {{- end }}
             - name: SESSION_SECRET
               valueFrom:

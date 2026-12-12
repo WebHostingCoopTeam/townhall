@@ -1,6 +1,10 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
-import { getVotingEngine, getBlockchain, getForumStore, saveAll, getUserFromRequest } from "@/lib/ledger";
+import {
+  getVotingEngine, getBlockchain, getForumStore, saveAll,
+  requireUser, requireMember, assertSameOrigin, readJsonBody,
+  requireString, optionalString, errorResponse, HttpError, getMemberIds
+} from "@/lib/ledger";
 import { ProposalType, DefaultVotingRules, VotingRuleType } from "@legitblock/legitblock-utils";
 
 export async function GET(req: Request) {
@@ -12,11 +16,11 @@ export async function GET(req: Request) {
     const forum = getForumStore();
 
     const members = bc.getMembers();
+    const eligible = getMemberIds();
     const list = engine.listProposals({ status });
 
-    // Enrich proposals with member count and linked forum discussion
     const enriched = list.map(p => {
-      p.updateStatus(members.length || 1);
+      p.updateStatus(members.length, eligible);
       const json = p.toJSON();
       const linkedThread = forum.getThreadByProposalId(p.id);
       return {
@@ -32,71 +36,99 @@ export async function GET(req: Request) {
     });
 
     return NextResponse.json({ proposals: enriched, count: enriched.length });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err) {
+    const { error, status } = errorResponse(err);
+    return NextResponse.json({ error }, { status });
   }
 }
 
 export async function POST(req: Request) {
   try {
-    const user = getUserFromRequest(req);
-    const body = await req.json();
-    const {
-      title,
-      description = "",
-      type = ProposalType.AMENDMENT,
-      targetDocumentId = null,
-      targetDocumentTitle = null,
-      documentData = {},
-      votingRuleType = VotingRuleType.SIMPLE_MAJORITY,
-      fromThreadId = null
-    } = body;
+    assertSameOrigin(req);
+    const user = requireUser(req);
+    requireMember(user);
+    const body = await readJsonBody(req);
 
-    if (!title || !title.trim()) {
-      return NextResponse.json({ error: "Title is required" }, { status: 400 });
+    const title = requireString(body.title, "Title", 200).trim();
+    const description = optionalString(body.description, "Description", 50000);
+    const type = body.type ?? ProposalType.AMENDMENT;
+    if (!Object.values(ProposalType).includes(type) || type === ProposalType.INITIAL_DOCUMENT) {
+      throw new HttpError(400, "Invalid proposal type");
+    }
+    const votingRuleType = body.votingRuleType ?? VotingRuleType.SIMPLE_MAJORITY;
+    if (!Object.values(VotingRuleType).includes(votingRuleType)) {
+      throw new HttpError(400, "Invalid voting rule type");
+    }
+    const targetDocumentId = body.targetDocumentId ?? null;
+    if (targetDocumentId !== null && typeof targetDocumentId !== "string") {
+      throw new HttpError(400, "targetDocumentId must be a string");
+    }
+    const documentData = body.documentData ?? {};
+    if (!documentData || typeof documentData !== "object" || Array.isArray(documentData)) {
+      throw new HttpError(400, "documentData must be an object");
+    }
+    if (JSON.stringify(documentData).length > 200000) {
+      throw new HttpError(400, "documentData is too large");
+    }
+    // Only known document fields may be carried into the ledger; in
+    // particular a caller-supplied member/action is validated by the
+    // engine at execution time, and arbitrary keys are dropped here.
+    const cleanDocumentData: Record<string, unknown> = {};
+    for (const key of ["title", "category", "content", "proposedVersion", "version", "diff", "notes", "action"]) {
+      if (typeof documentData[key] === "string") {
+        cleanDocumentData[key] = (documentData[key] as string).slice(0, 200000);
+      }
+    }
+    if (type === ProposalType.MEMBER_ACTION) {
+      const member = documentData.member;
+      if (!member || typeof member !== "object" || !(member.id || member.username)) {
+        throw new HttpError(400, "Member action proposal requires documentData.member with an id");
+      }
+      cleanDocumentData.member = {
+        id: String(member.id || member.username).slice(0, 128),
+        name: typeof member.name === "string" ? member.name.slice(0, 128) : undefined,
+        email: typeof member.email === "string" ? member.email.slice(0, 256) : undefined,
+        role: typeof member.role === "string" ? member.role.slice(0, 64) : undefined
+      };
+      if (!["ADD", "REMOVE", "UPDATE"].includes(String(cleanDocumentData.action || "ADD"))) {
+        throw new HttpError(400, "Invalid member action");
+      }
     }
 
-    const proposer = user
-      ? { id: user.username, name: user.name || user.username }
-      : { id: "member", name: "Voting Member" };
-
-    const rule = DefaultVotingRules[votingRuleType] || DefaultVotingRules[VotingRuleType.SIMPLE_MAJORITY];
+    if (body.fromThreadId !== undefined && body.fromThreadId !== null &&
+        typeof body.fromThreadId !== "string") {
+      throw new HttpError(400, "fromThreadId must be a string");
+    }
+    const proposer = { id: user.username, name: user.name || user.username };
     const engine = getVotingEngine();
-
     const proposal = engine.createProposal({
       type,
-      title: title.trim(),
+      title,
       description: description.trim(),
       proposer,
       targetDocumentId,
-      targetDocumentTitle,
-      documentData,
-      votingRule: rule
+      targetDocumentTitle: optionalString(body.targetDocumentTitle, "targetDocumentTitle", 200) || null,
+      documentData: cleanDocumentData,
+      votingRule: DefaultVotingRules[votingRuleType]
     });
 
-    // If originated from forum, link the forum thread to this new proposal!
     let linkedThread = null;
-    if (fromThreadId) {
+    if (body.fromThreadId) {
       const forum = getForumStore();
-      try {
+      const thread = forum.getThreadById(body.fromThreadId);
+      if (thread && !thread.linkedProposalId) {
         linkedThread = forum.promoteThreadToProposal({
-          threadId: fromThreadId,
+          threadId: body.fromThreadId,
           proposalId: proposal.id,
           promotedBy: proposer.name
         });
-      } catch (fErr) {
-        console.warn("Could not link forum thread to proposal:", fErr);
       }
     }
 
     saveAll();
-
-    return NextResponse.json({
-      success: true,
-      proposal: proposal.toJSON(),
-      linkedThread
-    });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ success: true, proposal: proposal.toJSON(), linkedThread });
+  } catch (err) {
+    const { error, status } = errorResponse(err);
+    return NextResponse.json({ error }, { status });
   }
 }

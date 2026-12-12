@@ -4,6 +4,10 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, LogIn, Key, UserCheck, AlertCircle, Sparkles } from "lucide-react";
 
+// Demo quick-login buttons (known passwords) are shown only when the
+// deployment explicitly opts in; never by default.
+const SHOW_DEMO_LOGINS = process.env.NEXT_PUBLIC_SHOW_DEMO_LOGINS === "true";
+
 export default function LoginPage() {
   const router = useRouter();
   const [username, setUsername] = useState("");
@@ -58,7 +62,7 @@ export default function LoginPage() {
       </div>
 
       {error && (
-        <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 text-sm rounded-lg flex items-center gap-2">
+        <div role="alert" className="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 text-sm rounded-lg flex items-center gap-2">
           <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-600" />
           <span>{error}</span>
         </div>
@@ -72,10 +76,10 @@ export default function LoginPage() {
         className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm space-y-4"
       >
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
+          <label htmlFor="login-field-1" className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
             LDAP Username or Email
           </label>
-          <input
+          <input id="login-field-1" name="username" autoComplete="username"
             type="text"
             required
             value={username}
@@ -86,10 +90,10 @@ export default function LoginPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
+          <label htmlFor="login-field-2" className="block text-xs font-semibold uppercase tracking-wider text-neutral-700 mb-1">
             LDAP Password
           </label>
-          <input
+          <input id="login-field-2" name="password" autoComplete="current-password"
             type="password"
             required
             value={password}
@@ -115,7 +119,8 @@ export default function LoginPage() {
         </button>
       </form>
 
-      {/* Demo LDAP Directory Quick-Select */}
+      {/* Demo LDAP Directory Quick-Select (explicit opt-in only) */}
+      {SHOW_DEMO_LOGINS && (
       <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-5 space-y-3">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-700 uppercase tracking-wider">
           <Sparkles className="w-3.5 h-3.5 text-primary-600" />
@@ -147,6 +152,7 @@ export default function LoginPage() {
           ))}
         </div>
       </div>
+      )}
     </div>
   );
 }

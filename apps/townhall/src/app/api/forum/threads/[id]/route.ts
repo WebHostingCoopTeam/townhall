@@ -1,53 +1,46 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
-import { getForumStore, getVotingEngine, getUserFromRequest, saveAll } from "@/lib/ledger";
+import {
+  getForumStore, getVotingEngine, saveAll, requireUser,
+  assertSameOrigin, readJsonBody, errorResponse, HttpError
+} from "@/lib/ledger";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
     const forum = getForumStore();
     const thread = forum.getThreadById(id);
+    if (!thread) throw new HttpError(404, "Thread not found");
 
-    if (!thread) {
-      return NextResponse.json({ error: "Thread not found" }, { status: 404 });
-    }
-
-    // If linked to a proposal, get proposal status
     let linkedProposal = null;
     if (thread.linkedProposalId) {
-      const engine = getVotingEngine();
-      const p = engine.getProposal(thread.linkedProposalId);
-      if (p) {
-        linkedProposal = p.toJSON();
-      }
+      const p = getVotingEngine().getProposal(thread.linkedProposalId);
+      if (p) linkedProposal = p.toJSON();
     }
-
     return NextResponse.json({ thread, linkedProposal });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err) {
+    const { error, status } = errorResponse(err);
+    return NextResponse.json({ error }, { status });
   }
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
-    const user = getUserFromRequest(req);
-    const body = await req.json();
+    assertSameOrigin(req);
+    const user = requireUser(req);
+    const body = await readJsonBody(req, 8192);
     const { action, replyId } = body;
-    const forum = getForumStore();
-
-    if (action === "accept_answer" && replyId) {
-      const username = user ? user.username : body.username;
-      if (!username) {
-        return NextResponse.json({ error: "Authentication required to accept answer" }, { status: 401 });
-      }
-      const updated = forum.markAcceptedReply(id, replyId, username);
-      saveAll();
-      return NextResponse.json({ success: true, thread: updated });
+    if (action !== "accept_answer" || typeof replyId !== "string") {
+      throw new HttpError(400, "Invalid action");
     }
-
-    return NextResponse.json({ error: "Invalid action" }, { status: 400 });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    const forum = getForumStore();
+    // Identity from session only; body.username is never trusted.
+    const updated = forum.markAcceptedReply(id, replyId, user.username, user.role || "member");
+    saveAll();
+    return NextResponse.json({ success: true, thread: updated });
+  } catch (err) {
+    const { error, status } = errorResponse(err);
+    return NextResponse.json({ error }, { status });
   }
 }

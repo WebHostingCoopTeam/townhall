@@ -39,7 +39,7 @@ townhall/
 
 ### 1. 🔐 LDAP Authentication
 - Authenticate coop members against standard LDAP / Active Directory servers using `ldapts`.
-- Built-in embedded directory fallback for local development and demonstration.
+- Built-in embedded directory for local development and demonstration (never enabled implicitly in production; see `ALLOW_MOCK_LDAP`).
 - Pre-configured cooperative personas for testing:
   - **Alice Walker** (`alice`): Board President / Worker-Owner (Chair)
   - **Bob Chen** (`bob`): Corporate Secretary & Tech Lead (Officer)
@@ -111,13 +111,25 @@ Configure via environment variables or `.env.local` in `apps/townhall`:
 
 | Variable | Description | Default |
 | :--- | :--- | :--- |
-| `LDAP_URL` | LDAP server URL (e.g. `ldap://ldap.coop.local:389`) | *Unset (uses mock directory)* |
+| `JWT_SECRET` | **Required in production** (≥32 chars): signs session tokens. `SESSION_SECRET` is an accepted alias (the Helm chart injects it from the `existingSecret` `session-secret` key); if both are set they must match | *Dev-only fallback outside production* |
+| `LDAP_URL` | LDAP server URL (e.g. `ldaps://ldap.coop.local:636`) | *Unset* |
 | `LDAP_BASE_DN` | Base DN for member lookups | `dc=townhall,dc=coop` |
 | `LDAP_BIND_DN` | Optional admin bind DN | *Unset* |
 | `LDAP_BIND_PASSWORD` | Optional admin bind password | *Unset* |
+| `LDAP_ALLOW_PLAINTEXT` | Allow plaintext `ldap://` in production (trusted internal directory only) | *Unset (refused in production)* |
+| `ALLOW_MOCK_LDAP` | Enable the embedded demo directory (publicly known passwords!) | *On outside production, off in production* |
+| `NEXT_PUBLIC_SHOW_DEMO_LOGINS` | Show one-click demo logins on the login page | *Unset (hidden)* |
+| `TOWNHALL_AUTO_INIT` | Seed the demo cooperative ledger on first read in production | *Unset (admin initializes via API)* |
 | `LEGITBLOCK_DATA_DIR` | Directory for blockchain JSON files | `./data/legitblock` |
 | `FORUM_DATA_DIR` | Directory for forum JSON storage | `./data/forum` |
-| `SESSION_SECRET` | JWT session signing secret, >= 32 chars (**required in production**, app fails closed without it) | *Unset (dev-only fallback)* |
+
+> **Production deployment note:** set `JWT_SECRET` and a real `LDAP_URL`
+> (prefer `ldaps://`). Without them, production fails closed: the demo
+> directory and demo seeding stay off, and logins are refused rather than
+> falling back to known demo credentials. To run a public demo instead,
+> explicitly set `ALLOW_MOCK_LDAP=true`, `TOWNHALL_AUTO_INIT=true`, and
+> `NEXT_PUBLIC_SHOW_DEMO_LOGINS=true`, understanding that anyone can then
+> sign in as any demo member.
 
 ---
 
@@ -148,7 +160,7 @@ kubectl create secret generic townhall-secrets \
   --from-literal=session-secret="$(openssl rand -hex 32)"
 helm install townhall ./charts/townhall \
   --set existingSecret=townhall-secrets \
-  --set ldap.url=ldap://ldap.example.org:389
+  --set ldap.url=ldaps://ldap.example.org:636
 ```
 
 ---

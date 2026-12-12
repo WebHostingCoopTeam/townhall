@@ -15,16 +15,29 @@ export function sha256(data) {
  * @returns {string}
  */
 export function stringifyCanonical(obj) {
+  // Match JSON.stringify semantics so a hash computed in memory equals the
+  // hash recomputed after a JSON file round-trip: undefined object values
+  // are dropped, undefined array entries become null, non-finite numbers
+  // become null. (Previously {email: undefined} hashed as
+  // {"email":undefined} in memory but {"email"} was dropped on disk, so
+  // genesis blocks with an email-less founding member failed validation
+  // after every reload.)
+  if (obj === undefined) return undefined;
   if (obj === null || typeof obj !== "object") {
     return JSON.stringify(obj);
   }
+  if (obj instanceof Date) return JSON.stringify(obj.toISOString());
 
   if (Array.isArray(obj)) {
-    return "[" + obj.map(stringifyCanonical).join(",") + "]";
+    return "[" + obj.map(v => stringifyCanonical(v) ?? "null").join(",") + "]";
   }
 
   const sortedKeys = Object.keys(obj).sort();
-  const pairs = sortedKeys.map(k => `${JSON.stringify(k)}:${stringifyCanonical(obj[k])}`);
+  const pairs = [];
+  for (const k of sortedKeys) {
+    const v = stringifyCanonical(obj[k]);
+    if (v !== undefined) pairs.push(`${JSON.stringify(k)}:${v}`);
+  }
   return "{" + pairs.join(",") + "}";
 }
 
@@ -35,7 +48,7 @@ export function stringifyCanonical(obj) {
  * @returns {string} Hex-encoded SHA-256 hash
  */
 export function hashObject(obj) {
-  const canonicalString = stringifyCanonical(obj);
+  const canonicalString = stringifyCanonical(obj) ?? "null";
   return sha256(canonicalString);
 }
 
