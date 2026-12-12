@@ -1,0 +1,4 @@
+# Default owner for everything in this repository.
+# (The WebHostingCoopTeam/developers team currently has read-only access,
+# so it cannot be a code owner until it is granted write access.)
+* @joshuacox

@@ -6,7 +6,7 @@ A democratic governance and community townhall monorepo for the Web Hosting Coop
 
 ## 🏛️ Monorepo Architecture
 
-This monorepo is configured via [`pnpm-workspace.yaml`](file:///home/thoth/townhall/pnpm-workspace.yaml) containing two primary directories:
+This monorepo is configured via [`pnpm-workspace.yaml`](pnpm-workspace.yaml) containing two primary directories:
 
 ```
 townhall/
@@ -71,10 +71,10 @@ townhall/
 ## 💻 Quick Start Guide
 
 ### Prerequisites
-- Node.js >= 20
+- Node.js >= 22
 - **pnpm** (do **not** use `npm`):
   ```bash
-  corepack enable && corepack prepare pnpm@latest --activate
+  corepack enable && corepack prepare pnpm@12.29.0 --activate
   ```
 
 ### 1. Install Dependencies
@@ -125,12 +125,12 @@ Configure via environment variables or `.env.local` in `apps/townhall`:
 
 Comprehensive documentation guides for cooperative administrators, developers, and members:
 
-- [System Architecture & Design](file:///home/thoth/townhall/docs/ARCHITECTURE.md): Dual-layer architecture, sequence diagrams, and cryptographic ledger model.
-- [LDAP Integration & Directory Setup](file:///home/thoth/townhall/docs/LDAP_SETUP.md): Configuring OpenLDAP, Active Directory, schema attributes, and role mappings.
-- [Cooperative Governance & Voting Workflow](file:///home/thoth/townhall/docs/GOVERNANCE_WORKFLOW.md): One-Member One-Vote principles, proposal lifecycle, quorum rules, and blockchain execution.
-- [LegitBlock Utils Package Guide](file:///home/thoth/townhall/packages/legitblock-utils/README.md): Blockchain, document diffing, voting rules, and legal charter templates.
-- [Forum Core Package Guide](file:///home/thoth/townhall/packages/forum-core/README.md): Off-chain discussion store, help Q&A, and proposal incubation bridge.
-- [Townhall Next.js App Guide](file:///home/thoth/townhall/apps/townhall/README.md): App router pages, REST API endpoints, and development guide.
+- [System Architecture & Design](docs/ARCHITECTURE.md): Dual-layer architecture, sequence diagrams, and cryptographic ledger model.
+- [LDAP Integration & Directory Setup](docs/LDAP_SETUP.md): Configuring OpenLDAP, Active Directory, schema attributes, and role mappings.
+- [Cooperative Governance & Voting Workflow](docs/GOVERNANCE_WORKFLOW.md): One-Member One-Vote principles, proposal lifecycle, quorum rules, and blockchain execution.
+- [LegitBlock Utils Package Guide](packages/legitblock-utils/README.md): Blockchain, document diffing, voting rules, and legal charter templates.
+- [Forum Core Package Guide](packages/forum-core/README.md): Off-chain discussion store, help Q&A, and proposal incubation bridge.
+- [Townhall Next.js App Guide](apps/townhall/README.md): App router pages, REST API endpoints, and development guide.
 
 
 ---
@@ -150,3 +150,16 @@ helm install townhall ./charts/townhall \
   --set existingSecret=townhall-secrets \
   --set ldap.url=ldap://ldap.example.org:389
 ```
+
+---
+
+## 🤝 Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and the
+pull-request checklist, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for
+community expectations, and [SECURITY.md](SECURITY.md) for reporting
+vulnerabilities privately (please do not open a public issue for those).
+
+## 📄 License
+
+GPL-3.0 — see [LICENSE](LICENSE).
