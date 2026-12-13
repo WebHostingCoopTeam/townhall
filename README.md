@@ -121,7 +121,12 @@ Configure via environment variables or `.env.local` in `apps/townhall`:
 | `NEXT_PUBLIC_SHOW_DEMO_LOGINS` | Show one-click demo logins on the login page | *Unset (hidden)* |
 | `TOWNHALL_AUTO_INIT` | Seed the demo cooperative ledger on first read in production | *Unset (admin initializes via API)* |
 | `LEGITBLOCK_DATA_DIR` | Directory for blockchain JSON files | `./data/legitblock` |
-| `FORUM_DATA_DIR` | Directory for forum JSON storage | `./data/forum` |
+| `FORUM_DATA_DIR` | Directory for forum JSON storage (dev/tests/legacy) | `./data/forum` |
+| `SUPABASE_URL` | External Supabase project URL for beta signups + forum | *Unset* |
+| `SUPABASE_REST_URL` | Full PostgREST base URL (bundled chart sets this) | *Unset* |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase service-role/secret key | *Unset* |
+| `FORUM_STORE` | `supabase` or `file`; unset = Supabase if configured, else file | *Unset* |
+| `BETA_SIGNUP_DATA_DIR` | Dev-only beta signup file fallback | `./data/signups` |
 
 > **Production deployment note:** set `JWT_SECRET` and a real `LDAP_URL`
 > (prefer `ldaps://`). Without them, production fails closed: the demo
@@ -139,6 +144,7 @@ Comprehensive documentation guides for cooperative administrators, developers, a
 
 - [System Architecture & Design](docs/ARCHITECTURE.md): Dual-layer architecture, sequence diagrams, and cryptographic ledger model.
 - [LDAP Integration & Directory Setup](docs/LDAP_SETUP.md): Configuring OpenLDAP, Active Directory, schema attributes, and role mappings.
+- [Beta Signup + Supabase](docs/SUPABASE_BETA_SIGNUP.md): Architecture decision (minimal Postgres+PostgREST vs full community chart), bundled/external deployment, secrets, and the approval → LDAP workflow. Beta signup (`/signup`, linked from home/login) is the only anonymous write; it stores a pending request and creates no account. Governance votes/documents stay in the local LegitBlock ledger only.
 - [Cooperative Governance & Voting Workflow](docs/GOVERNANCE_WORKFLOW.md): One-Member One-Vote principles, proposal lifecycle, quorum rules, and blockchain execution.
 - [LegitBlock Utils Package Guide](packages/legitblock-utils/README.md): Blockchain, document diffing, voting rules, and legal charter templates.
 - [Forum Core Package Guide](packages/forum-core/README.md): Off-chain discussion store, help Q&A, and proposal incubation bridge.
@@ -161,6 +167,11 @@ kubectl create secret generic townhall-secrets \
 helm install townhall ./charts/townhall \
   --set existingSecret=townhall-secrets \
   --set ldap.url=ldaps://ldap.example.org:636
+# Optional bundled Supabase (beta signups + forum): add the supabase-*
+# secret keys (see docs/SUPABASE_BETA_SIGNUP.md) and:
+#   --set supabase.enabled=true
+# or point at an external project instead:
+#   --set supabase.externalUrl=https://<project>.supabase.co
 ```
 
 ---

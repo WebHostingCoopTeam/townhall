@@ -1,0 +1,332 @@
+{{- /* Fail closed on ambiguous / secret-less Supabase configuration. */ -}}
+{{- if and .Values.supabase.enabled .Values.supabase.externalUrl }}
+{{- fail "supabase.enabled (bundled) and supabase.externalUrl are mutually exclusive: pick one" }}
+{{- end }}
+{{- if .Values.supabase.enabled }}
+{{- if not (or .Values.supabase.existingSecret .Values.existingSecret
+      (and .Values.supabase.serviceRoleKey .Values.supabase.jwtSecret
+           .Values.supabase.dbPassword .Values.supabase.authenticatorPassword)) }}
+{{- fail "bundled Supabase needs secrets: supply existingSecret (or supabase.existingSecret) with keys supabase-service-role-key, supabase-jwt-secret, supabase-db-password, supabase-authenticator-password, or set all four supabase.*Key/*Password values" }}
+{{- end }}
+{{- end }}
+{{- if .Values.supabase.externalUrl }}
+{{- if not (or .Values.supabase.existingSecret .Values.existingSecret .Values.supabase.serviceRoleKey) }}
+{{- fail "external Supabase needs its service-role/secret key: supply existingSecret (or supabase.existingSecret) with key supabase-service-role-key, or set supabase.serviceRoleKey" }}
+{{- end }}
+{{- end }}
+{{- if .Values.supabase.enabled }}
+{{- $fullname := include "townhall.fullname" . }}
+{{- $secretName := include "townhall.supabaseSecretName" . }}
+---
+# Bundled Supabase data plane: pinned supabase/postgres + PostgREST.
+# ClusterIP only — never add these to the ingress. The Townhall server
+# is the only client, using the service-role key; beta signup reaches
+# it only through the Townhall API (validation/honeypot/rate limit).
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "townhall.supabaseDbHost" . }}
+  labels: {{- include "townhall.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "townhall.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: supabase-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "townhall.supabaseDbHost" . }}
+  labels: {{- include "townhall.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "townhall.supabaseDbHost" . }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "townhall.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: supabase-db
+  template:
+    metadata:
+      labels:
+        {{- include "townhall.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: supabase-db
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: "{{ .Values.supabase.db.image.repository }}:{{ .Values.supabase.db.image.tag }}"
+          imagePullPolicy: {{ .Values.supabase.db.image.pullPolicy }}
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: {{ .Values.supabase.database | quote }}
+            - name: POSTGRES_USER
+              value: {{ .Values.supabase.username | quote }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: supabase-db-password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", {{ .Values.supabase.username | quote }}, "-d", {{ .Values.supabase.database | quote }}]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: postgres
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources: {{- toYaml .Values.supabase.db.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: run
+              mountPath: /var/run/postgresql
+      volumes:
+        - name: data
+          {{- if .Values.supabase.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.supabase.persistence.existingClaim | default (printf "%s-supabase-data" $fullname) }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: run
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- if and .Values.supabase.persistence.enabled (not .Values.supabase.persistence.existingClaim) }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $fullname }}-supabase-data
+  labels: {{- include "townhall.labels" . | nindent 4 }}
+  {{- with .Values.supabase.persistence.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  accessModes: [{{ .Values.supabase.persistence.accessMode }}]
+  {{- if .Values.supabase.persistence.storageClass }}
+  storageClassName: {{ .Values.supabase.persistence.storageClass | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.supabase.persistence.size }}
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "townhall.supabaseRestHost" . }}
+  labels: {{- include "townhall.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "townhall.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: supabase-rest
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "townhall.supabaseRestHost" . }}
+  labels: {{- include "townhall.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "townhall.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: supabase-rest
+  template:
+    metadata:
+      labels:
+        {{- include "townhall.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: supabase-rest
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgrest
+          image: "{{ .Values.supabase.rest.image.repository }}:{{ .Values.supabase.rest.image.tag }}"
+          imagePullPolicy: {{ .Values.supabase.rest.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            # Dependent expansion: the authenticator password must be
+            # URL-safe (hex recommended) as it lands in this URI.
+            - name: SUPABASE_AUTHENTICATOR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: supabase-authenticator-password
+            - name: PGRST_DB_URI
+              value: "postgres://authenticator:$(SUPABASE_AUTHENTICATOR_PASSWORD)@{{ include "townhall.supabaseDbHost" . }}:5432/{{ .Values.supabase.database }}"
+            - name: PGRST_DB_SCHEMAS
+              value: public
+            - name: PGRST_DB_ANON_ROLE
+              value: anon
+            - name: PGRST_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: supabase-jwt-secret
+            - name: PGRST_SERVER_PORT
+              value: "3000"
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources: {{- toYaml .Values.supabase.rest.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- if .Values.supabase.migrationJob.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $fullname }}-supabase-migration
+  labels: {{- include "townhall.labels" . | nindent 4 }}
+data:
+  supabase-roles.sql: |
+{{ .Files.Get "files/supabase-roles.sql" | indent 4 }}
+  supabase-migration.sql: |
+{{ .Files.Get "files/supabase-migration.sql" | indent 4 }}
+---
+# Idempotent migration: roles + beta_signups/forum tables. Runs on
+# install and upgrade; waits for Postgres via the retry loop.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $fullname }}-supabase-migrate
+  labels: {{- include "townhall.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: "5"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: {{ .Values.supabase.migrationJob.backoffLimit }}
+  template:
+    metadata:
+      labels:
+        {{- include "townhall.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: supabase-migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: "{{ .Values.supabase.db.image.repository }}:{{ .Values.supabase.db.image.tag }}"
+          imagePullPolicy: {{ .Values.supabase.db.image.pullPolicy }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              for i in $(seq 1 60); do
+                if pg_isready -h "$PGHOST" -p 5432 -U "$PGUSER" -d "$PGDATABASE"; then
+                  break
+                fi
+                echo "waiting for postgres ($i/60)"
+                sleep 2
+              done
+              psql -v ON_ERROR_STOP=1 \
+                -v authenticator_password="$SUPABASE_AUTHENTICATOR_PASSWORD" \
+                -f /migrations/supabase-roles.sql
+              psql -v ON_ERROR_STOP=1 -f /migrations/supabase-migration.sql
+              echo "townhall supabase migration applied"
+          env:
+            - name: PGHOST
+              value: {{ include "townhall.supabaseDbHost" . }}
+            - name: PGDATABASE
+              value: {{ .Values.supabase.database | quote }}
+            - name: PGUSER
+              value: {{ .Values.supabase.username | quote }}
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: supabase-db-password
+            - name: SUPABASE_AUTHENTICATOR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: supabase-authenticator-password
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+      volumes:
+        - name: migrations
+          configMap:
+            name: {{ $fullname }}-supabase-migration
+{{- end }}
+{{- end }}

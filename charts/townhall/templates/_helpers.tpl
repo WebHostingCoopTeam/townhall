@@ -24,3 +24,17 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if .Values.existingSecret }}{{ .Values.existingSecret }}
 {{- else }}{{ include "townhall.fullname" . }}{{ end }}
 {{- end }}
+
+{{- define "townhall.supabaseSecretName" -}}
+{{- if .Values.supabase.existingSecret }}{{ .Values.supabase.existingSecret }}
+{{- else }}{{ include "townhall.secretName" . }}{{ end }}
+{{- end }}
+{{- define "townhall.supabaseDbHost" -}}
+{{ include "townhall.fullname" . }}-supabase-db
+{{- end }}
+{{- define "townhall.supabaseRestHost" -}}
+{{ include "townhall.fullname" . }}-supabase-rest
+{{- end }}
+{{- define "townhall.supabaseConfigured" -}}
+{{- if or .Values.supabase.enabled .Values.supabase.externalUrl }}true{{ end }}
+{{- end }}

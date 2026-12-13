@@ -2,6 +2,10 @@
 
 Deploys the WebHosting.coop Townhall (Next.js, LegitBlock ledger, forum)
 as a single-replica Deployment with a PVC for its JSON data stores.
+Optionally bundles a minimal Supabase data plane (pinned
+`supabase/postgres` + PostgREST) for beta signups + forum, or wires the
+app to an external Supabase project — see
+[docs/SUPABASE_BETA_SIGNUP.md](../../docs/SUPABASE_BETA_SIGNUP.md).
 
 ## Install
 
@@ -37,6 +41,18 @@ Replace `password` above with the literal key name `ldap-bind-` + `password`.
   (preferred) or the `sessionSecret` value; `SESSION_SECRET` is the
   accepted alias of the app's canonical `JWT_SECRET` (if both env
   vars are set they must match).
+- **Supabase (beta signup + forum)** is off by default: beta signup then
+  fails closed in production (clear 503) and the forum uses the legacy
+  JSON file store. `supabase.enabled=true` deploys pinned
+  `supabase/postgres:17.6.1.136` + `postgrest/postgrest:v14.18`
+  (ClusterIP-only, own PVC, idempotent migration Job) and needs secret
+  keys `supabase-service-role-key`, `supabase-jwt-secret`,
+  `supabase-db-password`, `supabase-authenticator-password` in
+  `existingSecret` (or `supabase.existingSecret`); the chart refuses to
+  render without a secret source. `supabase.externalUrl` instead points
+  at an external project (apply the repo migration there once) and
+  needs only `supabase-service-role-key`. Governance votes/documents
+  stay in the local LegitBlock ledger only, in every mode.
 - Image defaults to `ghcr.io/webhostingcoopteam/townhall:<appVersion>`;
   CI publishes it on merge to main and on `v*` tags.
 - Probes hit `GET /api/health`. Pod runs non-root (10001), read-only root
@@ -45,5 +61,5 @@ Replace `password` above with the literal key name `ldap-bind-` + `password`.
 ## Values
 
 See `values.yaml` - every value is commented there. Key ones:
-`image.*`, `ingress.*`, `ldap.*`, `existingSecret`, `persistence.*`,
+`image.*`, `ingress.*`, `ldap.*`, `existingSecret`, `persistence.*`, `supabase.*`,
 `resources`, `service.*`.
