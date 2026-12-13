@@ -71,9 +71,22 @@ export default function DashboardPage() {
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
+            {!user && (
+              <Link
+                href="/signup"
+                className="bg-accent-400 hover:bg-accent-200 text-primary-900 font-bold px-5 py-2.5 rounded text-xs sm:text-sm transition flex items-center gap-2 shadow-md"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>Join the Beta</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            )}
+
             <Link
               href="/proposals"
-              className="bg-accent-400 hover:bg-accent-200 text-primary-900 font-bold px-4 py-2.5 rounded text-xs sm:text-sm transition flex items-center gap-2 shadow-md"
+              className={user
+                ? "bg-accent-400 hover:bg-accent-200 text-primary-900 font-bold px-4 py-2.5 rounded text-xs sm:text-sm transition flex items-center gap-2 shadow-md"
+                : "bg-white/10 hover:bg-white/20 text-white font-medium px-4 py-2.5 rounded text-xs sm:text-sm border border-white/25 transition flex items-center gap-2"}
             >
               <Vote className="w-4 h-4" />
               <span>Vote on Active Proposals ({proposals.length})</span>

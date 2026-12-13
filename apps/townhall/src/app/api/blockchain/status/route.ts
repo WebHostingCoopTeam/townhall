@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
-import { getStore, getBlockchain, getVotingEngine, getForumStore, errorResponse } from "@/lib/ledger";
+import { getStore, getBlockchain, getVotingEngine, getForum, errorResponse } from "@/lib/ledger";
 
 export async function GET() {
   try {
@@ -17,12 +17,12 @@ export async function GET() {
 
     const bc = getBlockchain();
     const engine = getVotingEngine();
-    const forum = getForumStore();
+    const forum = getForum();
 
     const activeProposals = engine.listProposals({ status: "ACTIVE" });
     const passedProposals = engine.listProposals({ status: "PASSED" });
     const executedProposals = engine.listProposals({ status: "EXECUTED" });
-    const threads = forum.getThreads();
+    const threads = await forum.getThreads();
 
     const latestBlock = bc.getLatestBlock();
 

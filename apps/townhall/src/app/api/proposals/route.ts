@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import {
-  getVotingEngine, getBlockchain, getForumStore, saveAll,
+  getVotingEngine, getBlockchain, getForum, saveAll,
   requireUser, requireMember, assertSameOrigin, readJsonBody,
   requireString, optionalString, errorResponse, HttpError, getMemberIds
 } from "@/lib/ledger";
@@ -13,16 +13,16 @@ export async function GET(req: Request) {
     const status = url.searchParams.get("status") || undefined;
     const engine = getVotingEngine();
     const bc = getBlockchain();
-    const forum = getForumStore();
+    const forum = getForum();
 
     const members = bc.getMembers();
     const eligible = getMemberIds();
     const list = engine.listProposals({ status });
 
-    const enriched = list.map(p => {
+    const enriched = await Promise.all(list.map(async p => {
       p.updateStatus(members.length, eligible);
       const json = p.toJSON();
-      const linkedThread = forum.getThreadByProposalId(p.id);
+      const linkedThread = await forum.getThreadByProposalId(p.id);
       return {
         ...json,
         linkedForumThread: linkedThread ? {
@@ -33,7 +33,7 @@ export async function GET(req: Request) {
           repliesCount: linkedThread.replies?.length || 0
         } : null
       };
-    });
+    }));
 
     return NextResponse.json({ proposals: enriched, count: enriched.length });
   } catch (err) {
@@ -114,10 +114,10 @@ export async function POST(req: Request) {
 
     let linkedThread = null;
     if (body.fromThreadId) {
-      const forum = getForumStore();
-      const thread = forum.getThreadById(body.fromThreadId);
+      const forum = getForum();
+      const thread = await forum.getThreadById(body.fromThreadId);
       if (thread && !thread.linkedProposalId) {
-        linkedThread = forum.promoteThreadToProposal({
+        linkedThread = await forum.promoteThreadToProposal({
           threadId: body.fromThreadId,
           proposalId: proposal.id,
           promotedBy: proposer.name

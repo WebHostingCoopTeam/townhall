@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
-import { getVotingEngine, getBlockchain, getForumStore, getMemberIds, errorResponse } from "@/lib/ledger";
+import { getVotingEngine, getBlockchain, getForum, getMemberIds, errorResponse } from "@/lib/ledger";
 import { getDiffLines, computeUnifiedDiff } from "@legitblock/legitblock-utils";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -8,7 +8,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   try {
     const engine = getVotingEngine();
     const bc = getBlockchain();
-    const forum = getForumStore();
+    const forum = getForum();
     const members = bc.getMembers();
 
     const proposal = engine.getProposal(id);
@@ -35,7 +35,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     }
 
     // Check if there is a linked forum discussion thread
-    const linkedForumThread = forum.getThreadByProposalId(proposal.id);
+    const linkedForumThread = await forum.getThreadByProposalId(proposal.id);
 
     return NextResponse.json({
       proposal: proposal.toJSON(),

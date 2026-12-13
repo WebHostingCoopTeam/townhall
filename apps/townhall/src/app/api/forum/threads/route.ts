@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import {
-  getForumStore, saveAll, requireUser, assertSameOrigin, readJsonBody,
+  getForum, saveAll, requireUser, assertSameOrigin, readJsonBody,
   requireString, errorResponse, HttpError
 } from "@/lib/ledger";
 import { ForumCategory } from "@townhall/forum-core";
@@ -14,8 +14,8 @@ export async function GET(req: Request) {
     const status = url.searchParams.get("status") || undefined;
     const search = (url.searchParams.get("search") || "").slice(0, 200) || undefined;
 
-    const forum = getForumStore();
-    const threads = forum.getThreads({ category, tag, status, search });
+    const forum = getForum();
+    const threads = await forum.getThreads({ category, tag, status, search });
     return NextResponse.json({ threads, count: threads.length });
   } catch (err) {
     const { error, status } = errorResponse(err);
@@ -43,8 +43,8 @@ export async function POST(req: Request) {
       role: user.role || "member",
       title: user.title || "Member"
     };
-    const forum = getForumStore();
-    const thread = forum.createThread({ title, content, category, author, tags: body.tags });
+    const forum = getForum();
+    const thread = await forum.createThread({ title, content, category, author, tags: body.tags });
     saveAll();
     return NextResponse.json({ success: true, thread });
   } catch (err) {

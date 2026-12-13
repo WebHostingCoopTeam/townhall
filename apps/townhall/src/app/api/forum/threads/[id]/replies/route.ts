@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import {
-  getForumStore, saveAll, requireUser, assertSameOrigin, readJsonBody,
+  getForum, saveAll, requireUser, assertSameOrigin, readJsonBody,
   requireString, errorResponse
 } from "@/lib/ledger";
 
@@ -19,8 +19,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       role: user.role || "member",
       title: user.title || "Member"
     };
-    const forum = getForumStore();
-    const reply = forum.addReply({ threadId: id, author, content });
+    const forum = getForum();
+    const reply = await forum.addReply({ threadId: id, author, content });
     saveAll();
     return NextResponse.json({ success: true, reply });
   } catch (err) {
