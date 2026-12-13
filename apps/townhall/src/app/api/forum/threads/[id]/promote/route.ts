@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import {
-  getForumStore, getVotingEngine, saveAll, requireUser, requireMember,
+  getForum, getVotingEngine, saveAll, requireUser, requireMember,
   assertSameOrigin, readJsonBody, optionalString, errorResponse, HttpError, OFFICER_ROLES
 } from "@/lib/ledger";
 import { ProposalType, DefaultVotingRules, VotingRuleType } from "@legitblock/legitblock-utils";
@@ -13,8 +13,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     requireMember(user);
     const body = await readJsonBody(req);
 
-    const forum = getForumStore();
-    const thread = forum.getThreadById(id);
+    const forum = getForum();
+    const thread = await forum.getThreadById(id);
     if (!thread) throw new HttpError(404, "Thread not found");
     if (thread.linkedProposalId) {
       throw new HttpError(409, "Thread already promoted to proposal: " + thread.linkedProposalId);
@@ -56,7 +56,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       votingRule: DefaultVotingRules[votingRuleType]
     });
 
-    forum.promoteThreadToProposal({
+    const promotedThread = await forum.promoteThreadToProposal({
       threadId: thread.id,
       proposalId: proposal.id,
       promotedBy: proposer.name
@@ -67,7 +67,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       success: true,
       message: "Thread successfully promoted to official LegitBlock proposal!",
       proposal: proposal.toJSON(),
-      thread
+      thread: promotedThread
     });
   } catch (err) {
     const { error, status } = errorResponse(err);

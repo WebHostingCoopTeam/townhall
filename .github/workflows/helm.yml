@@ -18,6 +18,17 @@ jobs:
       - run: helm lint charts/townhall --set existingSecret=ci --set ldap.url=ldaps://ldap.example.org:636
       - run: helm template townhall charts/townhall --set existingSecret=ci --set ldap.url=ldaps://ldap.example.org:636 --set ingress.enabled=true > /tmp/rendered.yaml
       - run: 'grep -q "kind: Deployment" /tmp/rendered.yaml && grep -q "kind: PersistentVolumeClaim" /tmp/rendered.yaml && grep -q "name: SESSION_SECRET" /tmp/rendered.yaml && grep -q "key: session-secret" /tmp/rendered.yaml'
+      # Supabase off by default: no bundled data plane, no app wiring.
+      - run: '! grep -qi supabase /tmp/rendered.yaml'
+      # Bundled Supabase on: pinned images, migration job, app wiring.
+      - run: helm lint charts/townhall --set existingSecret=ci --set ldap.url=ldaps://ldap.example.org:636 --set supabase.enabled=true
+      - run: helm template townhall charts/townhall --set existingSecret=ci --set ldap.url=ldaps://ldap.example.org:636 --set supabase.enabled=true --set ingress.enabled=true > /tmp/rendered-supabase.yaml
+      - run: 'grep -q "kind: StatefulSet" /tmp/rendered-supabase.yaml && grep -q "supabase/postgres:17.6.1.136" /tmp/rendered-supabase.yaml && grep -q "postgrest/postgrest:v14.18" /tmp/rendered-supabase.yaml && grep -q "name: SUPABASE_REST_URL" /tmp/rendered-supabase.yaml && grep -q "name: FORUM_STORE" /tmp/rendered-supabase.yaml && grep -q "beta_signups" /tmp/rendered-supabase.yaml'
+      # External Supabase: URL + key wiring, no bundled pods.
+      - run: helm template townhall charts/townhall --set existingSecret=ci --set supabase.externalUrl=https://example.supabase.co > /tmp/rendered-external.yaml
+      - run: 'grep -q "name: SUPABASE_URL" /tmp/rendered-external.yaml && ! grep -q "kind: StatefulSet" /tmp/rendered-external.yaml'
+      # Fail closed: bundled without secrets must not render.
+      - run: '! helm template townhall charts/townhall --set supabase.enabled=true > /dev/null 2>&1'
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 20

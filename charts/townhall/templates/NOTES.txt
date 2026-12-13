@@ -10,3 +10,18 @@ Data (LegitBlock + forum JSON) lives on the {{ if .Values.persistence.enabled }}
 {{- if and .Values.ldap.url (hasPrefix "ldap://" .Values.ldap.url) (not .Values.ldap.allowPlaintext) }}
 WARNING: ldap.url is plaintext ldap:// and ldap.allowPlaintext is false - the app refuses plaintext LDAP in production. Use ldaps://, or set ldap.allowPlaintext=true only for a trusted internal directory.
 {{- end }}
+{{- if .Values.supabase.enabled }}
+Bundled Supabase (Postgres + PostgREST) is enabled for beta signups + forum.
+Its services are ClusterIP-only; do not expose them via ingress. The
+migration Job applies beta_signups/forum tables on install/upgrade.
+Governance votes/documents remain in the local LegitBlock ledger only.
+{{- else if .Values.supabase.externalUrl }}
+External Supabase is configured for beta signups + forum. Make sure
+supabase/migrations/20261213000000_beta_signups_forum.sql has been
+applied to that project.
+{{- else }}
+WARNING: Supabase is not configured - beta signup fails closed in
+production (clear 503) and the forum uses the legacy local JSON file
+store. Set supabase.enabled=true (bundled) or supabase.externalUrl
+(external project) to accept beta signups.
+{{- end }}

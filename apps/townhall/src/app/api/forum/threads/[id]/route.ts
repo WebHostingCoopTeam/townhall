@@ -1,15 +1,15 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import {
-  getForumStore, getVotingEngine, saveAll, requireUser,
+  getForum, getVotingEngine, saveAll, requireUser,
   assertSameOrigin, readJsonBody, errorResponse, HttpError
 } from "@/lib/ledger";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
-    const forum = getForumStore();
-    const thread = forum.getThreadById(id);
+    const forum = getForum();
+    const thread = await forum.getThreadById(id);
     if (!thread) throw new HttpError(404, "Thread not found");
 
     let linkedProposal = null;
@@ -34,9 +34,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (action !== "accept_answer" || typeof replyId !== "string") {
       throw new HttpError(400, "Invalid action");
     }
-    const forum = getForumStore();
+    const forum = getForum();
     // Identity from session only; body.username is never trusted.
-    const updated = forum.markAcceptedReply(id, replyId, user.username, user.role || "member");
+    const updated = await forum.markAcceptedReply(id, replyId, user.username, user.role || "member");
     saveAll();
     return NextResponse.json({ success: true, thread: updated });
   } catch (err) {

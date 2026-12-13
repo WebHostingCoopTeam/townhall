@@ -10,6 +10,7 @@ The web frontend and API service for the Web Hosting Cooperative, built on Next.
 | :--- | :--- |
 | `/` | **Dashboard**: Overview of cooperative health, active proposals awaiting vote, and trending forum topics. |
 | `/login` | **LDAP Sign In**: Authenticate against organization LDAP or select from demo cooperative personas. |
+| `/signup` | **Beta Signup**: Request beta access (pending review; approval → administrator creates the LDAP account). Linked prominently from home, navbar, and login. |
 | `/proposals` | **Proposals Listing**: Filter by Active, Passed, Executed, or Rejected; view quorum status. |
 | `/proposals/[id]` | **Proposal Detail**: Inspect proposed bylaw changes, view cryptographic diffs, cast votes, and ratify into blockchain. |
 | `/proposals/new` | **New Proposal**: Draft new bylaw amendments or policies, with support for pre-filling from forum ideas (`?fromThreadId=...`). |
@@ -36,6 +37,10 @@ The web frontend and API service for the Web Hosting Cooperative, built on Next.
 - `GET /api/proposals/[id]`: Retrieve proposal, target document, and calculated diff.
 - `POST /api/proposals/[id]/vote`: Cast member vote (`APPROVE`, `REJECT`, `ABSTAIN`).
 - `POST /api/proposals/[id]/execute`: Ratify passed proposal and commit change as a new block on the LegitBlock blockchain.
+
+### Beta Signup (`/api/signup`)
+- `GET /api/signup`: Deployment mode for the signup page banner (no data/secrets).
+- `POST /api/signup`: The only anonymous write. Validates + honeypot + per-IP rate limit, stores a pending `beta_signups` row in Supabase, creates no account/session. Production without Supabase fails closed (503). See `docs/SUPABASE_BETA_SIGNUP.md`.
 
 ### Member Forum (`/api/forum`)
 - `GET /api/forum/threads`: Query threads by category, status, tag, or search term.

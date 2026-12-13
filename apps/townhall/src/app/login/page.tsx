@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, LogIn, Key, UserCheck, AlertCircle, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ShieldCheck, LogIn, Key, UserCheck, AlertCircle, Sparkles, ArrowRight } from "lucide-react";
 
 // Demo quick-login buttons (known passwords) are shown only when the
 // deployment explicitly opts in; never by default.
@@ -118,6 +119,24 @@ export default function LoginPage() {
           )}
         </button>
       </form>
+
+      <div className="bg-accent-50 border border-accent-200 rounded-xl p-5 text-center space-y-3">
+        <p className="text-sm font-semibold text-neutral-900">
+          New to the cooperative?
+        </p>
+        <p className="text-xs text-neutral-600 leading-relaxed">
+          Townhall is in beta. Request access and, once approved, we will
+          create your LDAP account and email you sign-in details.
+        </p>
+        <Link
+          href="/signup"
+          className="inline-flex items-center gap-2 bg-accent-400 hover:bg-accent-200 text-primary-900 font-bold px-5 py-2.5 rounded-lg text-sm transition shadow"
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>Join the Beta</span>
+          <ArrowRight className="w-4 h-4" />
+        </Link>
+      </div>
 
       {/* Demo LDAP Directory Quick-Select (explicit opt-in only) */}
       {SHOW_DEMO_LOGINS && (

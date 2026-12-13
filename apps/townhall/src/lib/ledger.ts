@@ -13,6 +13,8 @@ import {
   VotingRuleType
 } from "@legitblock/legitblock-utils";
 import { ForumStore, ForumCategory, ThreadStatus } from "@townhall/forum-core";
+import { createSupabaseClient, resolveSupabaseConfig } from "./supabase.js";
+import { SupabaseForumStore, wrapFileForumStore } from "./forum-supabase.js";
 
 const dataDir = process.env.LEGITBLOCK_DATA_DIR || path.join(process.cwd(), "data", "legitblock");
 const forumDataDir = process.env.FORUM_DATA_DIR || path.join(process.cwd(), "data", "forum");
@@ -48,12 +50,68 @@ export function getForumStore(): ForumStore {
   return forumStoreInstance;
 }
 
+/**
+ * Forum storage selection:
+ *  - FORUM_STORE=supabase  -> Supabase required (503 if unconfigured)
+ *  - FORUM_STORE=file      -> local JSON file store (dev/tests)
+ *  - unset + Supabase configured -> Supabase adapter
+ *  - unset + Supabase partially configured -> fail closed (503), never
+ *    a silent fallback that would split forum data across two stores
+ *  - unset + unconfigured -> file store (development/tests, and legacy
+ *    single-replica deployments that have not enabled Supabase yet;
+ *    beta signup still fails closed in production without Supabase)
+ * The Helm chart sets FORUM_STORE=supabase whenever bundled or external
+ * Supabase is enabled. Governance votes/documents never use this: they
+ * stay in the local LegitBlock ledger only.
+ */
+export function forumStoreKind(): "supabase" | "file" {
+  const forced = (process.env.FORUM_STORE || "").trim().toLowerCase();
+  if (forced === "supabase" || forced === "file") return forced;
+  if (forced) {
+    throw new HttpError(503, "FORUM_STORE must be 'supabase' or 'file'");
+  }
+  const config = resolveSupabaseConfig();
+  if (config.partial) {
+    throw new HttpError(
+      503,
+      "Supabase is partially configured: set both SUPABASE_URL " +
+        "(or SUPABASE_REST_URL) and SUPABASE_SERVICE_ROLE_KEY, or neither."
+    );
+  }
+  return config.configured ? "supabase" : "file";
+}
+
+let supabaseForumInstance: SupabaseForumStore | null = null;
+
+export function getForum() {
+  if (forumStoreKind() === "supabase") {
+    if (!supabaseForumInstance) {
+      try {
+        supabaseForumInstance = new SupabaseForumStore(createSupabaseClient());
+      } catch (err: any) {
+        throw new HttpError(err?.status || 503, err?.message || "Supabase is not configured");
+      }
+    }
+    return supabaseForumInstance;
+  }
+  return wrapFileForumStore(getForumStore());
+}
+
 export function saveAll() {
   const s = getStore();
   s.saveBlockchain();
   s.saveVotingEngine();
-  const f = getForumStore();
-  f.save();
+  // In Supabase mode the forum is already persisted per-request; do not
+  // instantiate (and seed) the file store just to save it.
+  let kind: string;
+  try {
+    kind = forumStoreKind();
+  } catch {
+    kind = "supabase";
+  }
+  if (kind === "file") {
+    getForumStore().save();
+  }
 }
 
 export function mockLdapEnabled(): boolean {
@@ -122,6 +180,10 @@ export class HttpError extends Error {
 /** Map domain error messages to HTTP statuses; hide internals on 500. */
 export function errorResponse(err: unknown): { error: string; status: number } {
   if (err instanceof HttpError) return { error: err.message, status: err.status };
+  const maybeStatus = (err as any)?.status;
+  if (maybeStatus === 429 || maybeStatus === 502 || maybeStatus === 503) {
+    return { error: err instanceof Error ? err.message : "Service unavailable", status: maybeStatus };
+  }
   const message = err instanceof Error ? err.message : String(err);
   if (/not found/i.test(message)) return { error: message, status: 404 };
   if (/already exists|already promoted|already initialized/i.test(message)) {

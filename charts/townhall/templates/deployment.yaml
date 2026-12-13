@@ -70,6 +70,22 @@ spec:
                   name: {{ include "townhall.secretName" . }}
                   key: ldap-bind-password
             {{- end }}
+            {{- if .Values.supabase.enabled }}
+            - name: SUPABASE_REST_URL
+              value: "http://{{ include "townhall.supabaseRestHost" . }}:3000"
+            {{- else if .Values.supabase.externalUrl }}
+            - name: SUPABASE_URL
+              value: {{ .Values.supabase.externalUrl | quote }}
+            {{- end }}
+            {{- if include "townhall.supabaseConfigured" . }}
+            - name: SUPABASE_SERVICE_ROLE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "townhall.supabaseSecretName" . }}
+                  key: supabase-service-role-key
+            - name: FORUM_STORE
+              value: supabase
+            {{- end }}
             {{- with .Values.extraEnv }}{{- toYaml . | nindent 12 }}{{- end }}
           readinessProbe:
             httpGet: { path: /api/health, port: http }

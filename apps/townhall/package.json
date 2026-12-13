@@ -9,7 +9,7 @@
     "start": "next start -p 3000",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types test/e2e-workflow.test.js"
+    "test": "node --experimental-strip-types test/e2e-workflow.test.js && node test/beta-signup-supabase.test.js"
   },
   "dependencies": {
     "@legitblock/legitblock-utils": "workspace:*",

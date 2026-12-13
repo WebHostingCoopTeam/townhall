@@ -13,7 +13,8 @@ import {
   LogIn,
   LogOut,
   Building2,
-  ChevronDown
+  ChevronDown,
+  Sparkles
 } from "lucide-react";
 
 export function Navbar() {
@@ -111,13 +112,22 @@ export function Navbar() {
                 </div>
               </div>
             ) : (
-              <Link
-                href="/login"
-                className="flex items-center gap-1.5 bg-accent-400 hover:bg-accent-200 text-primary-900 font-bold px-3.5 py-1.5 rounded text-xs transition shadow-sm"
-              >
-                <LogIn className="w-3.5 h-3.5 text-primary-900" />
-                <span>LDAP Login</span>
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/signup"
+                  className="flex items-center gap-1.5 bg-accent-400 hover:bg-accent-200 text-primary-900 font-bold px-3.5 py-1.5 rounded text-xs transition shadow-sm"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-primary-900" />
+                  <span>Join the Beta</span>
+                </Link>
+                <Link
+                  href="/login"
+                  className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white font-medium px-3.5 py-1.5 rounded text-xs border border-white/25 transition"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>LDAP Login</span>
+                </Link>
+              </div>
             )}
           </div>
         </div>

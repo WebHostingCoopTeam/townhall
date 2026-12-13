@@ -107,3 +107,83 @@ extraEnv: []
 nodeSelector: {}
 tolerations: []
 affinity: {}
+
+# Supabase data plane for beta signups + forum (Postgres + PostgREST).
+# Identity stays in LDAP; governance votes/documents stay in the local
+# LegitBlock ledger only — they are never stored in Supabase.
+#
+# Three modes:
+#  1. Bundled: supabase.enabled=true deploys a minimal, pinned
+#     supabase/postgres + PostgREST pair in-cluster (ClusterIP only,
+#     never exposed by ingress), applies the beta_signups/forum
+#     migration with a hook Job, and wires the app to it
+#     (FORUM_STORE=supabase). This is deliberately NOT the full
+#     supabase-community chart/operator: Townhall needs no Supabase
+#     Auth/Storage/Realtime/Studio, and the extra 10+ pods and secret
+#     surface would buy nothing while LDAP is the identity system.
+#  2. External: set supabase.externalUrl=https://<project>.supabase.co
+#     (and leave enabled=false); apply
+#     supabase/migrations/20261213000000_beta_signups_forum.sql to the
+#     project once, and supply its service-role/secret key.
+#  3. Off (default): forum uses the legacy local JSON file store and
+#     beta signup fails closed in production with a clear 503 until
+#     one of the modes above is configured.
+#
+# Secrets (preferred: keys in existingSecret, or supabase.existingSecret
+# to use a separate Secret; chart-created values below also work but
+# land in Helm release history):
+#   supabase-service-role-key   app -> PostgREST (bundled: mint with
+#                               scripts/make-supabase-service-key.mjs;
+#                               external: dashboard service-role/secret key)
+#   supabase-jwt-secret         bundled only, >= 32 chars, signs the above
+#   supabase-db-password        bundled only, Postgres superuser password
+#   supabase-authenticator-password
+#                               bundled only, PostgREST login role password
+# Use URL-safe passwords (hex from `openssl rand -hex 24` is ideal):
+# the authenticator password is embedded in PostgREST's database URI.
+supabase:
+  enabled: false
+  externalUrl: ""
+  existingSecret: ""
+  serviceRoleKey: ""
+  jwtSecret: ""
+  dbPassword: ""
+  authenticatorPassword: ""
+  database: postgres
+  username: postgres
+  persistence:
+    enabled: true
+    size: 5Gi
+    storageClass: ""
+    accessMode: ReadWriteOnce
+    existingClaim: ""
+    annotations: {}
+  db:
+    image:
+      repository: supabase/postgres
+      # Pinned to the self-hosted Supabase v0.8.x tested combination;
+      # a Postgres major upgrade is a data migration, never a tag bump.
+      tag: "17.6.1.136"
+      pullPolicy: IfNotPresent
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+  rest:
+    image:
+      repository: postgrest/postgrest
+      tag: "v14.18"
+      pullPolicy: IfNotPresent
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+  migrationJob:
+    enabled: true
+    backoffLimit: 6
